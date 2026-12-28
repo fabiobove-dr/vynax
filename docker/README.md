@@ -42,8 +42,10 @@ trusting a human to transcribe it into a report.
 ## File ownership
 
 `USER_UID` and `USER_GID` default to `1000`. If your host UID differs, export
-it before building, or files created in the mounted tree will be owned by
-someone else:
+it before building, or the container user will not own the mounted tree and
+CMake will fail with `Unable to (re)create the private pkgRedirects directory`
+— which looks like a CMake bug and is a permissions problem. GitHub runners
+use UID 1001, which is exactly this case; `build.yml` passes it through.
 
 ```bash
 export VYNAX_UID=$(id -u) VYNAX_GID=$(id -g)

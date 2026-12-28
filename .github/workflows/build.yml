@@ -107,6 +107,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      # The image's user must own the mounted checkout, or CMake cannot write
+      # its build tree. The runner's UID is 1001, not the 1000 the image
+      # defaults to, so pass it through explicitly — the same thing
+      # `make docker-build` does locally.
+      - name: Match the container user to the runner
+        run: |
+          {
+            echo "VYNAX_UID=$(id -u)"
+            echo "VYNAX_GID=$(id -g)"
+          } >> "$GITHUB_ENV"
+
       - name: Build the image
         run: docker compose -f docker/compose.yaml build
 
