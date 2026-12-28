@@ -1,0 +1,111 @@
+# What Vynax is allowed to link against, and what it may only invoke.
+#
+# The distinction this file exists to enforce:
+#
+#   linked           becomes part of the binary -> its licence binds Vynax
+#   separate_process invoked as an executable   -> its licence does not
+#
+# That process boundary is the entire reason Vynax can stay Apache-2.0 while
+# comparing itself against GPL engines. An agent or contributor who "helpfully"
+# vendors an AutoDock4 routine into src/ has created a licensing incident, not
+# a feature. See AGENTS.md section 8.
+#
+# scripts/check-licenses.py enforces this file against the real build: it reads
+# the SBOM, which is generated from what the binary is actually linked against,
+# so an undeclared dependency fails CI rather than being discovered at release.
+
+# Licences permitted for anything linked into the engine.
+allowed:
+  - Apache-2.0
+  - MIT
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - BSL-1.0
+  - ISC
+  - Zlib
+  - PSF-2.0
+
+# Licences permitted for linked components *only* because of an explicit
+# exception in the licence itself. Each needs its reason here, because
+# "GPL-3.0" appearing in an allowlist is otherwise exactly the mistake this
+# check exists to catch.
+allowed_with_exception:
+  GPL-3.0-with-GCC-exception: >-
+    The GCC Runtime Library Exception explicitly permits linking libstdc++ and
+    libgcc into a program under any licence. Without it, every binary compiled
+    by GCC would be GPL.
+  LGPL-2.1-or-later: >-
+    glibc. The LGPL permits dynamic linking without relicensing the program.
+    Vynax links it dynamically; a static glibc link would need re-examining.
+
+# Everything linked into the vina binary. Checked against the SBOM, so this
+# list and reality cannot drift apart silently.
+#
+# `notices_as` is the name THIRD_PARTY_NOTICES.md uses. The two differ because
+# that document is written for people ("Boost") and this one tracks packages
+# ("libboost-thread1.74.0"). The mapping is a judgement, so it is recorded
+# rather than guessed: the first version of the checker derived it with string
+# surgery and reported two false failures on its first run.
+linked:
+  - name: AutoDock-Vina
+    notices_as: AutoDock Vina
+    licence: Apache-2.0
+    note: Source of this fork, not a dependency. Baseline v1.2.7.
+  - name: libboost-thread1.74.0
+    notices_as: Boost
+    licence: BSL-1.0
+  - name: libboost-filesystem1.74.0
+    notices_as: Boost
+    licence: BSL-1.0
+  - name: libboost-program-options1.74.0
+    notices_as: Boost
+    licence: BSL-1.0
+  - name: libboost-system1.74.0
+    notices_as: Boost
+    licence: BSL-1.0
+    note: Header-only in Boost 1.74; declared because CMake requires it.
+  - name: libboost-serialization1.74.0
+    notices_as: Boost
+    licence: BSL-1.0
+    note: Required by CMake; not linked by the current build.
+  - name: libstdc++6
+    notices_as: C++ standard library
+    licence: GPL-3.0-with-GCC-exception
+  - name: libgcc-s1
+    notices_as: GCC Runtime Library
+    licence: GPL-3.0-with-GCC-exception
+  - name: libc6
+    notices_as: C standard library
+    licence: LGPL-2.1-or-later
+
+# Tools Vynax runs as separate executables. Their licences do not bind Vynax,
+# and nothing here may ever be linked or vendored.
+separate_process:
+  - name: AutoDock4 / AutoGrid4
+    licence: GPL-2.0
+    justification: >-
+      Benchmark reference engine. Deliberately never incorporated; this is the
+      single most important boundary in the project.
+  - name: Open Babel
+    licence: GPL-2.0
+    justification: Optional format conversion, invoked by the user's own pipeline.
+  - name: Meeko
+    licence: LGPL-2.1
+    justification: Receptor and ligand preparation, used through its CLI.
+  - name: cppcheck
+    licence: GPL-3.0
+    justification: Static analysis in CI. Reads source, produces a report.
+  - name: Doxygen
+    licence: GPL-2.0
+    justification: API documentation. Its output is Vynax's own content.
+  - name: Valgrind
+    licence: GPL-2.0
+    justification: Memory analysis. Runs the binary; nothing links to it.
+  - name: perf
+    licence: GPL-2.0
+    justification: CPU profiling.
+  - name: SWIG
+    licence: GPL-3.0
+    justification: >-
+      Generates the Python binding code at build time. SWIG's own licence
+      explicitly places the generated output under no restriction.

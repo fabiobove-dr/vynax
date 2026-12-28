@@ -1,0 +1,136 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:987c7d37-7661-47d9-9ef3-0984f1f3cddb",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-28T19:05:02Z",
+    "tools": [
+      {
+        "vendor": "Vynax",
+        "name": "scripts/sbom.py",
+        "version": "1"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "vynax",
+      "version": "licence-check",
+      "description": "Molecular docking engine, forked from AutoDock Vina 1.2.7",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:github/fabiobove-dr/vynax@licence-check"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "AutoDock-Vina",
+      "version": "1.2.7",
+      "description": "Upstream engine; Vynax is a fork. Baseline commit 8eb40404f4f45608acb3b01427587ac049f27c1f",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:github/ccsb-scripps/AutoDock-Vina@v1.2.7",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ccsb-scripps/AutoDock-Vina"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libboost-thread1.74.0",
+      "version": "1.74.0+ds1-21",
+      "description": "linked as libboost_thread.so.1.74.0",
+      "purl": "pkg:deb/debian/libboost-thread1.74.0@1.74.0+ds1-21",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSL-1.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libboost-filesystem1.74.0",
+      "version": "1.74.0+ds1-21",
+      "description": "linked as libboost_filesystem.so.1.74.0",
+      "purl": "pkg:deb/debian/libboost-filesystem1.74.0@1.74.0+ds1-21",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSL-1.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libboost-program-options1.74.0",
+      "version": "1.74.0+ds1-21",
+      "description": "linked as libboost_program_options.so.1.74.0",
+      "purl": "pkg:deb/debian/libboost-program-options1.74.0@1.74.0+ds1-21",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSL-1.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libstdc++6",
+      "version": "12.2.0-14+deb12u1",
+      "description": "linked as libstdc++.so.6",
+      "purl": "pkg:deb/debian/libstdc++6@12.2.0-14+deb12u1",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-with-GCC-exception"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libc6",
+      "version": "2.36-9+deb12u15",
+      "description": "linked as libm.so.6",
+      "purl": "pkg:deb/debian/libc6@2.36-9+deb12u15",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgcc-s1",
+      "version": "12.2.0-14+deb12u1",
+      "description": "linked as libgcc_s.so.1",
+      "purl": "pkg:deb/debian/libgcc-s1@12.2.0-14+deb12u1",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-with-GCC-exception"
+          }
+        }
+      ]
+    }
+  ]
+}

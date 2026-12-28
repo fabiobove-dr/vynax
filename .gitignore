@@ -1,3 +1,6 @@
+# Modified by the Vynax project, 2026.
+# https://github.com/fabiobove-dr/vynax
+# Changes: see UPSTREAM.md for the divergence table.
 *.DS_Store
 *.o
 build/python/vina/autodock_vina_wrap.cpp

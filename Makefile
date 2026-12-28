@@ -145,6 +145,12 @@ format: ## Format changed C++ lines and all Vynax Python
 format-all: ## Reformat the ENTIRE C++ tree — its own commit, never mixed in
 	@bash scripts/format.sh --all
 
+.PHONY: check-licences
+check-licences: ## Licence allowlist and Apache-2.0 modification notices
+	@python3 scripts/check-modification-notices.py
+	@echo
+	@python3 scripts/check-licenses.py
+
 .PHONY: lint
 lint: build ## Check formatting and run static analysis
 	@bash scripts/lint.sh --build-dir "$(BUILD_DIR)"
