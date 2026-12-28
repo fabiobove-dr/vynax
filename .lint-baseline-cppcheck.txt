@@ -1,0 +1,1 @@
+src/lib/parallel_progress.h: [uninitMemberVar] Member variable 'parallel_progress::count' is not initialized in the constructor.

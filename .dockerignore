@@ -3,3 +3,4 @@
 # daemon on every invocation.
 *
 !docker/
+!requirements-dev.txt

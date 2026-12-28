@@ -1,0 +1,61 @@
+name: static-analysis
+
+# Formatting, clang-tidy and cppcheck, run inside the pinned development
+# container.
+#
+# The container is not a convenience here, it is the point. A static-analysis
+# baseline is a list of exact findings, and clang-tidy's findings change
+# between its own releases: new checks appear, and existing messages are
+# reworded. Run against whatever version the runner happens to ship and the
+# baseline reports spurious "new" findings on a PR that changed no C++ at all —
+# which is what happened the first time this workflow ran, with clang-tidy 18
+# on the runner against a baseline recorded with clang-tidy 14.
+#
+# So the toolchain is pinned by digest, exactly as it is for anything else
+# whose result has to be comparable. Updating the image is a deliberate change
+# that regenerates the baseline, and the diff gets reviewed.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: static-analysis-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    name: clang-tidy, cppcheck and formatting
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git clang-format needs the merge base
+
+      # GitHub runners check out as UID 1001; the image defaults to 1000, and
+      # the mismatch shows up as a CMake error about pkgRedirects rather than
+      # as a permissions problem. See docker/README.md.
+      - name: Match the container user to the runner
+        run: |
+          echo "VYNAX_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "VYNAX_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Build the pinned development image
+        run: make docker-build
+
+      - name: Report the toolchain
+        run: |
+          {
+            echo '### Static analysis toolchain'
+            echo '```'
+            make docker-toolchain
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lint
+        run: make docker-run CMD="make build lint BUILD_DIR=build/cmake-docker"

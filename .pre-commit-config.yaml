@@ -1,0 +1,40 @@
+# Optional. Not required to contribute, and CI is the authority — a hook that
+# blocks a commit is a hook people learn to pass with --no-verify.
+#
+#   pip install pre-commit && pre-commit install
+#
+# Note that the C++ hook formats *changed lines only*, matching scripts/format.sh.
+# Vynax does not reformat the inherited AutoDock Vina sources.
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^(src/|build/python/|example/|docs/|data/)
+      - id: end-of-file-fixer
+        exclude: ^(src/|build/python/|example/|docs/|data/)
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: ^(src/|build/python/|example/|docs/|data/)
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.14.2
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: clang-format-changed-lines
+        name: clang-format (changed lines only)
+        entry: scripts/format.sh --check --staged
+        language: script
+        files: \.(cpp|h|hpp)$
+        pass_filenames: false

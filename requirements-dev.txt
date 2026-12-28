@@ -1,0 +1,26 @@
+# Vynax development dependencies.
+#
+# Pinned exactly. An unpinned environment means the benchmark analysis produces
+# different numbers on different machines for reasons that have nothing to do
+# with docking, which is precisely the class of problem this project exists to
+# eliminate.
+#
+# To update: change a pin, run `make lint test`, and say in the pull request
+# what moved and why. A dependency bump that changes a reported number is a
+# finding, not a chore.
+
+# Lint and format
+ruff==0.14.2
+pre-commit==4.1.0
+
+# Testing
+pytest==8.3.4
+pytest-xdist==3.6.1
+
+# Benchmark analysis (M2). Pinned now so the environment is reproducible from
+# the first benchmark run rather than from the first time someone notices.
+polars==1.17.1
+plotly==5.24.1
+numpy==2.2.1
+scipy==1.15.0
+pyyaml==6.0.2

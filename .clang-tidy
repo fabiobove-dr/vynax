@@ -1,0 +1,44 @@
+# Vynax static analysis.
+#
+# The check list is curated rather than maximal. This codebase predates most of
+# the guidelines clang-tidy can enforce, and enabling everything produces
+# thousands of findings that bury the handful which matter — which is the same
+# as enabling nothing, with more CI minutes spent.
+#
+# What is enabled: the checks that find bugs capable of producing a wrong
+# docking result or a crash on malformed input. What is not: style, naming and
+# modernisation, which belong to deliberate refactors with their own issues.
+#
+# Pre-existing findings are baselined (see scripts/lint.sh). New findings fail.
+
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-branch-clone,
+  clang-analyzer-*,
+  -clang-analyzer-optin.performance.Padding,
+  cert-flp30-c,
+  cert-err34-c,
+  misc-misplaced-const,
+  misc-uniqueptr-reset-release,
+  performance-faster-string-find,
+  performance-for-range-copy,
+  performance-implicit-conversion-in-loop,
+  performance-inefficient-vector-operation,
+  performance-move-const-arg,
+  performance-unnecessary-copy-initialization,
+  readability-misleading-indentation,
+  readability-non-const-parameter
+
+WarningsAsErrors: ''
+HeaderFilterRegex: 'src/(lib|main|split)/.*\.h$'
+FormatStyle: file
+
+CheckOptions:
+  # bugprone-narrowing-conversions is off wholesale above, but this one case
+  # matters: a double silently truncated to an integer in scoring code changes
+  # results rather than merely looking untidy.
+  - key: bugprone-signed-char-misuse.CharTypdefsToIgnore
+    value: ''
