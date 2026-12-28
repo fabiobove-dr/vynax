@@ -22,7 +22,8 @@
 > and that is deliberate. The first deliverable is an *independent benchmark
 > framework*, so that every improvement claimed later can be measured against a
 > frozen, public baseline. Until `v0.3.0`, use upstream AutoDock Vina for
-> production work.
+> production work. See [Known limitations](#known-limitations) for findings
+> about the inherited engine that apply to upstream too.
 
 ## Attribution
 
@@ -75,6 +76,7 @@ it.
 | CMake + Ninja build | ✅ Available | M1 |
 | Reproducible dev container | 🚧 In progress | M1 |
 | Independent benchmark framework | 📋 Planned | M2 |
+| Virtual screening enrichment metrics | 📋 Planned | M2 |
 | Public baseline report | 📋 Planned | M3 |
 | Scientific regression suite | 📋 Planned | M3 |
 | CPU performance engineering | 📋 Planned | M4 |
@@ -172,6 +174,12 @@ is opt-in, documented, and benchmarked before it ships.
 Compatibility is verified by the regression suite from M3 onward; until then
 it follows from the engine being unmodified.
 
+One distinction the suite has to make carefully: the Python bindings and the
+PDBQT remarks round to three decimals, so identical *text* does not prove
+identical *computation*. Bitwise engine parity and rounded output parity are
+tested as two separate claims
+([#60](https://github.com/fabiobove-dr/vynax/issues/60)).
+
 ## Benchmarks and scientific validation
 
 Vynax ships its benchmark framework **in this repository**, and it is designed
@@ -188,7 +196,11 @@ None is redistributed; each is invoked as an external process. See
 CrossDocked2020, CovDocker, DUD-E. Each is recorded in a registry with its
 source, checksum, licence and commercial-use status, and is split into
 regression / development / validation / holdout sets so that tuning cannot
-silently contaminate the final evaluation.
+silently contaminate the final evaluation. Freezing a split is not by itself
+enough — the same structure appears in different archives under different
+identifiers, so the splits are also audited for duplicate complexes and for
+target and scaffold leakage
+([#63](https://github.com/fabiobove-dr/vynax/issues/63)).
 
 **Metrics:** top-1 and top-5 symmetry-corrected RMSD, PoseBusters validity,
 Spearman and Kendall ranking correlation, Pearson / RMSE / MAE on affinity,
@@ -196,14 +208,72 @@ EF1% / EF5% / BEDROC / PR-AUC on screening, seed-to-seed variability, failure
 rate, wall-clock and CPU time, p50/p95/p99 latency, peak RSS, allocation count,
 cache misses and parallel efficiency.
 
+Metrics get conformance tests of their own before they are used to judge
+anything, because the usual way a docking benchmark goes wrong is a metric that
+is quietly measuring the wrong thing:
+
+- **Reference frames.** RDKit's `GetBestRMS` aligns the probe molecule and
+  mutates it in place, which can turn an incorrect pose into a correct-looking
+  one. Vina's own reported RMSD bounds compare each pose against *its own best
+  pose*, not against the crystal structure. Neither is a pose-accuracy
+  measurement, and treating either as one is a silent, systematic error
+  ([#56](https://github.com/fabiobove-dr/vynax/issues/56)).
+- **Repeatability is not accuracy.** A reproducible wrong pose has excellent
+  dispersion. Pose repeatability across independent seeds is reported
+  separately from distance to the crystal structure, never folded into it
+  ([#65](https://github.com/fabiobove-dr/vynax/issues/65)).
+- **Screening is its own question.** Pose recovery and affinity correlation
+  cannot demonstrate early retrieval of known actives, so enrichment is
+  measured by an independent, tie-aware evaluator — ties at the decision
+  boundary are where enrichment metrics are most often overstated
+  ([#64](https://github.com/fabiobove-dr/vynax/issues/64)).
+- **Failures must be detected, not inferred.** Batch mode skips malformed
+  ligands and continues, and an exit status cannot certify each requested
+  result. Reusing an output directory can credit a stale pose file to a run
+  that actually failed
+  ([#59](https://github.com/fabiobove-dr/vynax/issues/59)).
+
 **Statistical protocol:** documented hardware and compiler flags, engine SHAs,
 versioned datasets and configurations, repeated runs with fixed seeds, 95%
 confidence intervals, paired analysis on identical complexes, explicit failure
 accounting, and comparison at both equal time and equal accuracy.
 
+Two refinements that the first draft of this protocol got wrong, and which are
+decided *before* any holdout result is looked at:
+
+- **Overlapping confidence intervals do not mean "no difference".** Paired
+  outcomes can have strongly overlapping marginal intervals and a precisely
+  estimated non-zero difference. The decision rule is a paired
+  non-inferiority test on the differences, not a visual comparison of two
+  error bars. Repeated seeds within a complex are correlated and are not
+  counted as independent observations, which would otherwise inflate precision
+  ([#61](https://github.com/fabiobove-dr/vynax/issues/61)).
+- **Equal effort is not equal cost.** Vina's `exhaustiveness` sets a task
+  count and `max_evals` is checked per task, so neither is a shared wall-time
+  budget across engines. Speed-up claims are made at matched CPU cost *and* at
+  matched pose accuracy, with the budget definition stated
+  ([#62](https://github.com/fabiobove-dr/vynax/issues/62)).
+
 No performance or accuracy numbers are published in this README until the
 baseline report exists. When it does, it will live at
 [fabiobove-dr.github.io/vynax](https://fabiobove-dr.github.io/vynax/).
+
+## Known limitations
+
+Findings about the **inherited** AutoDock Vina 1.2.7 engine, confirmed in this
+repository. None of them is a Vynax regression — Vynax has not changed the
+engine — and none is yet fixed here. They are listed because anyone relying on
+the behaviour should know.
+
+| Finding | Impact | Status |
+|---|---|---|
+| `--randomize_only` ignores an explicit `--seed` | Reproduced. `Vina::randomize` calls `generate_seed()` with its default of `0`, which selects `auto_seed()` instead of the stored seed. Three runs at `--seed 42` give three different conformers, and the log reports the substituted seed as if it were the requested one. Ordinary docking is unaffected and remains bit-reproducible. | [#57](https://github.com/fabiobove-dr/vynax/issues/57) |
+| Pose merging uses a hard-coded 2 Å threshold | `parallel_mc` replaces the requested `min_rmsd` with 2 Å when merging task outputs, and the later filter cannot restore candidates already discarded. The CLI default is 1 Å. Whether this is an intentional search heuristic or a CLI contract mismatch is unresolved, and the effect on top-5 coverage is unmeasured. | [#58](https://github.com/fabiobove-dr/vynax/issues/58) |
+| Text output cannot establish bitwise parity | The Python bindings round coordinates, energies and scores to three decimals, and PDBQT remarks format energies the same way. Identical text does not imply identical computation, so engine parity and output parity are tested separately. | [#60](https://github.com/fabiobove-dr/vynax/issues/60) |
+
+Verified reproducible, on the other hand: ordinary docking at a fixed `--seed`
+is bit-identical across repeated runs and across 1, 2, 4 and 8 threads, and
+the CMake build reproduces the upstream makefile build byte for byte.
 
 ## Architecture
 

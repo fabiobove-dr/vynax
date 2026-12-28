@@ -13,6 +13,14 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 
 ### Added
 
+- CMake build replacing the hand-written per-platform makefiles, with
+  sanitizer, coverage and LTO configurations, and configure-time rejection of
+  `-ffast-math` and the other flags that silently change docking results (#7).
+- Top-level `Makefile` providing the documented command surface; targets whose
+  milestone has not landed fail naming that milestone and its issue (#8).
+- `scripts/doctor.sh`, `scripts/setup.sh`, `scripts/smoke.sh`.
+- `Known limitations` section in `README.md`, recording confirmed findings
+  about the inherited engine.
 - Public fork of [AutoDock Vina](https://github.com/forlilab/AutoDock-Vina)
   `v1.2.7` (`8eb4040`), with full upstream history preserved.
 - Governance and compliance: `NOTICE`, `AUTHORS.md`, `CITATION.cff`,
@@ -28,6 +36,20 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   required citations are preserved; see `UPSTREAM.md`.
 - Repository default branch is `main`, frozen at the `v1.2.7` baseline.
   `develop` is the integration branch and starts from the same commit.
+
+### Investigated
+
+Findings about the **inherited** engine. No fix has been applied; the engine is
+still byte-for-byte AutoDock Vina 1.2.7.
+
+- `--randomize_only` discards an explicit `--seed`, because `Vina::randomize`
+  calls `generate_seed()` with its default of `0` and so selects `auto_seed()`.
+  Reproduced: three runs at `--seed 42` produce three different conformers,
+  and the log reports the substituted seed as though it were the requested one.
+  Ordinary docking is unaffected (#57).
+- Verified, by contrast: ordinary docking at a fixed seed is bit-identical
+  across repeated runs and across 1, 2, 4 and 8 threads. This is the
+  precondition the M3 regression suite depends on.
 
 ### Scientific
 
