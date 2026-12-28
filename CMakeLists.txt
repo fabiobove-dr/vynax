@@ -169,6 +169,15 @@ install(FILES
 # Summary
 # ------------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+
+if(VYNAX_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
 message(STATUS "")
 message(STATUS "  Vynax ${PROJECT_VERSION} (engine ${VYNAX_VERSION_STRING})")
 message(STATUS "  ---------------------------------------------")

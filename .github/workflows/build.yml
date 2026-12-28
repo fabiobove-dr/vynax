@@ -66,6 +66,12 @@ jobs:
       - name: Version
         run: ./build/cmake/vina --version && ./build/cmake/vina_split --version
 
+      # Unit tests run in every matrix cell rather than once: the scoring
+      # tests assert exact floating-point values, and the whole point is to
+      # catch a compiler or optimisation level that computes them differently.
+      - name: Unit tests
+        run: make test-unit BUILD_TYPE=${{ matrix.build_type }}
+
       - name: Smoke test
         run: make smoke BUILD_TYPE=${{ matrix.build_type }}
 

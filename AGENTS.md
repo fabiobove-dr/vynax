@@ -207,6 +207,38 @@ succeeding silently.
   directly in engine code; changing precision changes results.
 - Upstream headers stay intact. See section 8.
 
+### Tests
+
+Four layers, doing different jobs. Mixing them is how a suite becomes slow and
+uninformative at the same time:
+
+| Layer | Asserts | Lives in | Speed |
+|---|---|---|---|
+| unit | what a function computes | `tests/unit/` (GoogleTest) | seconds |
+| integration | the workflow runs and its output is well-formed | `tests/integration/` (pytest) | minutes |
+| regression | the numbers match the frozen baseline, bit-exact | `tests/regression/` | minutes |
+| scientific | the poses are accurate and physically valid | `tests/scientific/` | long |
+
+A test asserting an energy belongs in regression, where its provenance is
+recorded — not in a unit test. A test asserting that a flag is still plumbed
+through three layers belongs in integration.
+
+To add a unit test, put it in an existing `tests/unit/test_*.cpp` or add a file
+and list it in `tests/CMakeLists.txt`. Two rules specific to this codebase:
+
+- **Expected values are produced by the implementation, not derived by hand.**
+  These are characterisation tests: they assert that behaviour has not changed,
+  not that it is correct. Print the value with 17 significant digits and paste
+  it in.
+- **When a test pins behaviour that is wrong, say so in the test.** The suite
+  already contains one — `XsAtomTyping.MacrocycleRadiiAreMisassigned` — which
+  asserts an inherited bug (#70) so that it cannot change unnoticed in either
+  direction. Fixing it is a scientific change with its own pull request; the
+  test is not the place to express an opinion about it, the comment is.
+
+Unit tests are off by default (`VYNAX_BUILD_TESTS=OFF`) so an ordinary build
+needs neither the network nor the compile time. `make test-unit` turns them on.
+
 ## 6. Python conventions
 
 - Python 3.10+ for tooling. The shipped bindings target what upstream targets.
