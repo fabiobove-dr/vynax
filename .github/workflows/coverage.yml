@@ -1,0 +1,91 @@
+name: coverage
+
+# Which parts of the engine no test has ever executed.
+#
+# Reported, never gated. A threshold imposed before the suite is grown produces
+# tests written for the metric and a number defended rather than reported. The
+# useful output is not the percentage but the list of files at the bottom of
+# it — on a codebase about to be optimised, an optimisation to code nothing
+# exercises is an optimisation nothing can verify.
+#
+# Not a required check: the run takes about twenty minutes, and blocking every
+# pull request on a number nobody is allowed to gate on would be theatre.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: coverage-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  measure:
+    name: Measure and report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Match the container user to the runner
+        run: |
+          echo "VYNAX_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "VYNAX_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Build the pinned development image
+        run: make docker-build
+
+      - name: Build the Python bindings
+        run: make docker-run CMD="bash -c 'cd build/python && python3 setup.py build'"
+
+      - name: Measure
+        run: make docker-run CMD="make coverage"
+
+      - name: Upload the report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: build/coverage/
+          retention-days: 30
+
+      # The baseline is the most recent run on the base branch rather than a
+      # file in the tree: a committed baseline has to be updated by hand, which
+      # means it is either noise in every diff or quietly stale.
+      - name: Fetch the base branch's coverage
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p base-coverage
+          run_id=$(gh run list \
+            --workflow coverage.yml \
+            --branch "${{ github.base_ref }}" \
+            --status success \
+            --limit 1 --json databaseId -q '.[0].databaseId')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --name coverage-report --dir base-coverage
+          else
+            echo "no successful coverage run on ${{ github.base_ref }} yet"
+          fi
+
+      - name: Summarise
+        if: always()
+        run: python3 scripts/coverage-report.py --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment the delta
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/coverage-report.py --comment comment.md
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --body-file comment.md --edit-last --create-if-none

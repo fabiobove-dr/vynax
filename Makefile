@@ -158,8 +158,8 @@ sanitize: ## Build and exercise under ASan, UBSan and TSan
 	@bash scripts/sanitize.sh $(SANITIZERS)
 
 .PHONY: coverage
-coverage: ## Measure test coverage
-	$(call pending,coverage,M1 — issue #18)
+coverage: ## Measure test coverage (never benchmark a coverage build)
+	@bash scripts/coverage.sh --build-dir build/cmake-coverage --output build/coverage
 
 ##@ Benchmarks
 
