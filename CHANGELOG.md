@@ -19,6 +19,13 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 - Top-level `Makefile` providing the documented command surface; targets whose
   milestone has not landed fail naming that milestone and its issue (#8).
 - `scripts/doctor.sh`, `scripts/setup.sh`, `scripts/smoke.sh`.
+- Reproducible development container, base image pinned by digest, recording
+  its own toolchain at `/etc/vynax-toolchain` for benchmark provenance (#9).
+- `build.yml`: GCC and Clang x Debug and Release, plus a job asserting the
+  CMake build still matches the upstream makefile build, and a job building
+  and smoke-testing the development image (#10).
+- `scripts/compare-engines.sh` and `scripts/check-determinism.sh`, with
+  `make check-parity` and `make check-determinism`.
 - `Known limitations` section in `README.md`, recording confirmed findings
   about the inherited engine.
 - Public fork of [AutoDock Vina](https://github.com/forlilab/AutoDock-Vina)
@@ -29,6 +36,14 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 - `AGENTS.md` — build, test, benchmark and licensing rules written for AI
   coding agents and new contributors alike.
 - Issue templates, pull request template and Dependabot configuration.
+
+### Removed
+
+- `.github/workflows/pypi-build.yml` and `.github/workflows/compile-binaries.yaml`,
+  inherited from upstream. The first publishes to PyPI as the package `vina` on
+  any published release; in a fork, with a token present, that would push
+  Vynax-built wheels to upstream's package. Both are recoverable from the
+  baseline commit; Vynax's own release process is #51.
 
 ### Changed
 

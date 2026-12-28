@@ -1,0 +1,132 @@
+name: build
+
+# Two compilers catch roughly twice the undefined behaviour of one, and a bug
+# that only appears in Debug is exactly the bug that turns up in production
+# under a different allocator.
+#
+# The parity job is the one that matters most: it is what keeps "the CMake
+# migration changed nothing" true rather than merely claimed.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    name: ${{ matrix.compiler }} / ${{ matrix.build_type }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+        build_type: [Debug, Release]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git describe needs tags for the version string
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang cmake ninja-build ccache libboost-all-dev
+
+      - name: Select compiler
+        run: |
+          if [ "${{ matrix.compiler }}" = "clang" ]; then
+            echo "CC=clang"   >> "$GITHUB_ENV"
+            echo "CXX=clang++" >> "$GITHUB_ENV"
+          else
+            echo "CC=gcc"  >> "$GITHUB_ENV"
+            echo "CXX=g++" >> "$GITHUB_ENV"
+          fi
+
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ matrix.compiler }}-${{ matrix.build_type }}
+          max-size: 500M
+
+      - name: Doctor
+        run: make doctor
+
+      - name: Build
+        run: make build BUILD_TYPE=${{ matrix.build_type }}
+
+      - name: Version
+        run: ./build/cmake/vina --version && ./build/cmake/vina_split --version
+
+      - name: Smoke test
+        run: make smoke BUILD_TYPE=${{ matrix.build_type }}
+
+  parity:
+    name: CMake output matches the makefile build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build libboost-all-dev
+
+      - name: Build with the upstream makefile
+        run: |
+          make -C build/linux/release -j"$(nproc)"
+          cp build/linux/release/vina /tmp/vina_makefile
+
+      - name: Build with CMake
+        run: |
+          make build BUILD_TYPE=Release
+          cp build/cmake/vina /tmp/vina_cmake
+
+      - name: Compare docking output
+        run: bash scripts/compare-engines.sh /tmp/vina_makefile /tmp/vina_cmake
+
+      - name: Check thread-count independence
+        run: bash scripts/check-determinism.sh /tmp/vina_cmake
+
+  dev-image:
+    name: Development container
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The image's user must own the mounted checkout, or CMake cannot write
+      # its build tree. The runner's UID is 1001, not the 1000 the image
+      # defaults to, so pass it through explicitly — the same thing
+      # `make docker-build` does locally.
+      - name: Match the container user to the runner
+        run: |
+          {
+            echo "VYNAX_UID=$(id -u)"
+            echo "VYNAX_GID=$(id -g)"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the image
+        run: docker compose -f docker/compose.yaml build
+
+      - name: Report the pinned toolchain
+        run: |
+          docker compose -f docker/compose.yaml run --rm --no-TTY dev \
+            cat /etc/vynax-toolchain | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and smoke-test inside it
+        run: |
+          docker compose -f docker/compose.yaml run --rm --no-TTY dev \
+            make doctor build smoke

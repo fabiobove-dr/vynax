@@ -74,7 +74,8 @@ it.
 | External AutoDock map I/O | ✅ Inherited, unmodified | — |
 | Python bindings | ✅ Inherited, unmodified | — |
 | CMake + Ninja build | ✅ Available | M1 |
-| Reproducible dev container | 🚧 In progress | M1 |
+| Reproducible dev container | ✅ Available | M1 |
+| CI matrix, GCC and Clang | ✅ Available | M1 |
 | Independent benchmark framework | 📋 Planned | M2 |
 | Virtual screening enrichment metrics | 📋 Planned | M2 |
 | Public baseline report | 📋 Planned | M3 |
@@ -101,6 +102,12 @@ make smoke     # dock a known complex and check the answer is sane
 
 `make help` lists every target. Targets belonging to a milestone that has not
 landed fail with a message saying which one, rather than failing obscurely.
+
+For a build that is comparable to anyone else's, use the pinned container:
+
+```bash
+make docker-run CMD="make build smoke"
+```
 
 The upstream makefiles under `build/linux/`, `build/mac/` and `build/windows/`
 still work and are kept until CI has run on CMake for a while. Both produce

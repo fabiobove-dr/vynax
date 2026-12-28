@@ -88,6 +88,10 @@ it is reachable in legacy mode.
 |---|---|---|---|
 | `README.md` | Replaced with Vynax README; upstream content and citations preserved | No | #1 |
 
+Both removed files are preserved in git history at the baseline commit, and
+either can be recovered with `git show 8eb4040:<path>` if upstream's approach
+turns out to be worth adopting.
+
 Every entry here must correspond to a file carrying the modification notice
 described in `NOTICE`.
 
@@ -101,7 +105,8 @@ copyright only. They are not listed individually; `git diff --diff-filter=A
 
 | File | Reason | PR |
 |---|---|---|
-| — | — | — |
+| `.github/workflows/pypi-build.yml` | Publishes to PyPI as the package `vina`, authenticating with `secrets.PYPI_FORLILAB`, on any published release. In a fork that is a loaded gun pointed at upstream's package namespace: a release here, with a PyPI token present, would push Vynax-built wheels to **upstream's** package. Vynax's own release process is #51. | #68 |
+| `.github/workflows/compile-binaries.yaml` | Builds and attaches upstream release binaries on triggers that name `master`, a branch this fork does not have. Superseded by `build.yml` for CI and by #51 for releases. | #68 |
 
 ## Upstream integration
 

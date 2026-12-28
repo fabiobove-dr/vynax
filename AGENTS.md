@@ -101,6 +101,21 @@ cmake --build build/cmake --parallel "$(nproc)"
 
 Useful variables: `BUILD_TYPE`, `BUILD_DIR`, `GENERATOR`, `JOBS`, `CMAKE_ARGS`.
 
+**Prefer the container** when a result has to be comparable to anyone else's:
+
+```bash
+make docker-build       # build the pinned development image
+make docker-shell       # interactive shell
+make docker-run CMD="make build smoke"
+make docker-toolchain   # the exact compiler, Boost and CMake versions
+```
+
+The base image is pinned by digest and records its own toolchain at
+`/etc/vynax-toolchain`, which the benchmark framework reads for the provenance
+block. A host build and a container build use different build directories on
+purpose; a shared CMake cache across the two produces failures that look like
+compiler problems.
+
 CMake options, all defaulting to the configuration that reproduces upstream's
 numerical output:
 
@@ -196,7 +211,12 @@ succeeding silently.
 
 These are the ones that cause real damage when broken.
 
-**Determinism.** Vina is deterministic given a seed. Every test, benchmark and
+**Determinism.** Vina is deterministic given a seed. `make check-determinism`
+asserts this on every push: identical output across repeated runs, and across
+1, 2, 4 and 8 threads. `make check-parity` asserts that this build matches the
+upstream makefile build. Neither is a regression suite — they compare binaries
+against each other, not against stored baselines, which is #14's job.
+ Every test, benchmark and
 reproduction must set `--seed` explicitly. Never change the RNG, the order in
 which random numbers are drawn, or the iteration order of anything that feeds
 it — doing so changes every result in the project's history without changing
@@ -321,7 +341,7 @@ research issue stays as the record — including when the answer is no.
 A change is done when **all** of these hold:
 
 - [ ] It does exactly one kind of thing (section 2).
-- [ ] It builds with GCC and Clang, Debug and Release.
+- [ ] It builds with GCC and Clang, Debug and Release (CI matrix: `build.yml`).
 - [ ] `make test` passes.
 - [ ] `make test-regression` passes — bit-exact unless the PR is `science/`.
 - [ ] `make lint` and `make format` are clean.

@@ -101,6 +101,35 @@ test-scientific: ## Pose accuracy, validity and ranking
 smoke: build ## Dock one known complex and check the engine runs
 	@bash scripts/smoke.sh "$(BUILD_DIR)/vina"
 
+.PHONY: check-determinism
+check-determinism: build ## Verify output depends on the seed and nothing else
+	@bash scripts/check-determinism.sh "$(BUILD_DIR)/vina"
+
+.PHONY: check-parity
+check-parity: build ## Compare this build against the upstream makefile build
+	@$(MAKE) -C build/linux/release -j$(JOBS)
+	@bash scripts/compare-engines.sh build/linux/release/vina "$(BUILD_DIR)/vina"
+
+##@ Container
+
+COMPOSE = docker compose -f docker/compose.yaml
+
+.PHONY: docker-build
+docker-build: ## Build the development image
+	VYNAX_UID=$$(id -u) VYNAX_GID=$$(id -g) $(COMPOSE) build
+
+.PHONY: docker-shell
+docker-shell: docker-build ## Interactive shell in the development container
+	VYNAX_UID=$$(id -u) VYNAX_GID=$$(id -g) $(COMPOSE) run --rm dev
+
+.PHONY: docker-run
+docker-run: docker-build ## Run a command in the container: make docker-run CMD="make build"
+	VYNAX_UID=$$(id -u) VYNAX_GID=$$(id -g) $(COMPOSE) run --rm --no-TTY dev $(or $(CMD),make doctor build smoke)
+
+.PHONY: docker-toolchain
+docker-toolchain: docker-build ## Print the image's pinned toolchain versions
+	@VYNAX_UID=$$(id -u) VYNAX_GID=$$(id -g) $(COMPOSE) run --rm --no-TTY dev cat /etc/vynax-toolchain
+
 ##@ Code quality
 
 .PHONY: format

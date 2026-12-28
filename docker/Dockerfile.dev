@@ -1,0 +1,100 @@
+# Vynax development environment.
+#
+# Docking results depend on the compiler and on Boost. "Works on my machine" is
+# not a defect report in a project whose output is meant to be bit-reproducible
+# — it is a missing environment specification. This is that specification.
+#
+# The base image is pinned by digest, not by tag: `debian:bookworm` moves, and
+# a benchmark result produced under a silently different toolchain is not
+# comparable to one produced under this.
+
+FROM debian@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6
+# debian:bookworm as of 2026-12-28
+
+LABEL org.opencontainers.image.source="https://github.com/fabiobove-dr/vynax"
+LABEL org.opencontainers.image.description="Vynax development environment"
+LABEL org.opencontainers.image.licenses="Apache-2.0"
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+# Toolchain, analysis tools and Boost. Both compilers are installed: a bug that
+# only one of them sees is the kind this project most needs to find early.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential \
+        g++ \
+        clang \
+        clang-format \
+        clang-tidy \
+        cppcheck \
+        cmake \
+        ninja-build \
+        ccache \
+        make \
+        libboost-all-dev \
+        swig \
+        python3 \
+        python3-dev \
+        python3-pip \
+        python3-venv \
+        git \
+        ca-certificates \
+        curl \
+        file \
+        gdb \
+        valgrind \
+        linux-perf \
+        bc \
+        jq \
+    && rm -rf /var/lib/apt/lists/*
+
+# Record what this image actually is. The benchmark framework reads this to
+# populate the provenance block, rather than trusting a human to transcribe it.
+RUN set -eu; \
+    { \
+      echo "image_built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
+      echo "debian=$(cat /etc/debian_version)"; \
+      echo "gcc=$(g++ -dumpfullversion)"; \
+      echo "clang=$(clang --version | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"; \
+      echo "cmake=$(cmake --version | head -1 | awk '{print $3}')"; \
+      echo "boost=$(sed -n 's/.*BOOST_LIB_VERSION "\(.*\)".*/\1/p' /usr/include/boost/version.hpp | tr '_' '.')"; \
+      echo "python=$(python3 --version | awk '{print $2}')"; \
+    } > /etc/vynax-toolchain
+
+# A non-root user whose UID matches the host's, so files created in the mounted
+# source tree are not owned by root. Without this, every container build leaves
+# artifacts the developer cannot delete.
+ARG USER_NAME=vynax
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+RUN set -eu; \
+    if getent group "${USER_GID}" >/dev/null; then \
+        existing_group=$(getent group "${USER_GID}" | cut -d: -f1); \
+    else \
+        groupadd --gid "${USER_GID}" "${USER_NAME}"; \
+        existing_group="${USER_NAME}"; \
+    fi; \
+    if getent passwd "${USER_UID}" >/dev/null; then \
+        existing_user=$(getent passwd "${USER_UID}" | cut -d: -f1); \
+        usermod -l "${USER_NAME}" -d "/home/${USER_NAME}" -m "${existing_user}" || true; \
+    else \
+        useradd --uid "${USER_UID}" --gid "${existing_group}" \
+                --create-home --shell /bin/bash "${USER_NAME}"; \
+    fi; \
+    mkdir -p /ccache && chown -R "${USER_UID}:${USER_GID}" /ccache "/home/${USER_NAME}"
+
+ENV CCACHE_DIR=/ccache \
+    CCACHE_MAXSIZE=2G \
+    PATH=/usr/lib/ccache:$PATH
+
+# git refuses to read a repository owned by another user. The mounted source
+# tree is owned by the host user, so without this `git describe` fails and the
+# version string silently falls back to the baseline tag.
+RUN git config --system --add safe.directory '*'
+
+USER ${USER_UID}:${USER_GID}
+WORKDIR /workspace
+
+CMD ["bash"]
