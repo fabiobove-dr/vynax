@@ -30,6 +30,10 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   (clang-tidy, cppcheck, formatting), the latter against a reviewed baseline
   of pre-existing findings and run inside the pinned development container,
   because clang-tidy's findings are not stable across its own releases (#11).
+- GoogleTest unit suite under `tests/unit/`, wired to `make test-unit` and run
+  in every CI matrix cell. 41 tests covering the Vina scoring terms,
+  quaternions, triangular matrix indexing and XS atom typing, asserting exact
+  values so that a change in the last bit cannot pass unnoticed (#13).
 - `.clang-format`, `.clang-tidy`, `pyproject.toml` with Ruff, pinned
   `requirements-dev.txt`, optional pre-commit, `.git-blame-ignore-revs` (#12).
   C++ formatting is enforced on changed lines only; the inherited sources are
@@ -70,6 +74,15 @@ still byte-for-byte AutoDock Vina 1.2.7.
   Reproduced: three runs at `--seed 42` produce three different conformers,
   and the log reports the substituted seed as though it were the requested one.
   Ordinary docking is unaffected (#57).
+- The `xs_vdw_radii` and `xs_vinardo_vdw_radii` tables are written in a
+  different order from the `XS_TYPE_*` constants that index them, so four atom
+  types receive another type's van der Waals radius: the glue pseudo-atoms
+  `G0` and `G1` get a carbon's 1.9 Å, and the ring-closure carbons
+  `C_H_CG3` and `C_P_CG3` get 0.0 Å. These types are assigned to real atoms
+  during macrocycle docking, and the radius feeds `optimal_distance`, which
+  every Vina scoring term is built on. Inherited from 1.2.7, found by the
+  first run of the unit suite, pinned by a test and tracked in #70. Not
+  fixed: correcting it changes docking output.
 - ASan and UBSan report nothing on a full docking run of 1IEP. The engine's
   pre-existing static-analysis findings are nine in total, each with a
   recorded verdict in `.lint-baseline-notes.md`; the one that matters is

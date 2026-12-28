@@ -83,7 +83,10 @@ test: test-unit test-integration ## Run every available test suite
 
 .PHONY: test-unit
 test-unit: ## Unit tests (GoogleTest)
-	$(call pending,test-unit,M1 — issue #13)
+	@cmake -S . -B "$(BUILD_DIR)" -G "$(GENERATOR)" \
+		-DCMAKE_BUILD_TYPE="$(BUILD_TYPE)" -DVYNAX_BUILD_TESTS=ON $(CMAKE_ARGS)
+	@cmake --build "$(BUILD_DIR)" --target vynax_unit_tests --parallel $(JOBS)
+	@ctest --test-dir "$(BUILD_DIR)" --output-on-failure -L unit
 
 .PHONY: test-integration
 test-integration: ## End-to-end workflow tests
