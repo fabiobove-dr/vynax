@@ -1,0 +1,43 @@
+name: upstream-check
+
+# The baseline is deliberately frozen, which means upstream drifts away from us
+# silently. Finding out about an upstream security fix six months late is the
+# predictable failure mode of forking, and the only defence is something that
+# looks every week whether anyone remembers to or not.
+#
+# This job NEVER merges anything. Integrating an upstream change is always a
+# human-reviewed `upstream/` pull request, because a change to scoring or
+# search must not reach the engine without a scientific regression run.
+
+on:
+  schedule:
+    # Mondays at 06:00 UTC. Early enough to be read with the week's first
+    # coffee, late enough that a Sunday-night upstream push is included.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-check
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: Report upstream drift
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      issues: write   # to maintain the single tracking issue
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the whole history, to compute the range
+
+      - name: Report, and update the tracking issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/upstream-drift.py --update-issue

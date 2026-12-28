@@ -162,6 +162,7 @@ make format-all         # reformat the whole C++ tree -- its own commit, never m
 make lint               # formatting + clang-tidy + cppcheck, against the baseline
 make lint-baseline      # re-record the accepted findings
 make check-licences     # licence allowlist and Apache-2.0 modification notices
+make check-upstream     # upstream commits since the frozen baseline; never merges
 make sanitize           # ASan+UBSan and TSan
 make coverage           # reported, never gated; -O1, never benchmark it
 
