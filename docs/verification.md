@@ -53,6 +53,12 @@ Worth stating plainly: this is 2010-era C++ that parses untrusted structure
 files and runs them through a multithreaded search, and the sanitizers report
 nothing. That is a better result than the codebase's age would suggest.
 
+**But they do not catch everything.** Neither detects a read of uninitialised
+stack memory — that is MemorySanitizer's territory, and MSan needs an
+instrumented libc++ and Boost to avoid drowning in false positives, so it is
+not in CI. Valgrind found exactly such a bug that ASan and UBSan missed
+entirely; see [limitations](limitations.md#omitting-the-search-space-reads-uninitialised-memory).
+
 ## Static analysis
 
 | | |

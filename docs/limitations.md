@@ -74,6 +74,26 @@ A related detail: the automatically chosen seed can be negative, and a negative
 value cannot be passed back through `--seed`, so a run cannot always be
 reproduced from its own log.
 
+### Omitting the search space reads uninitialised memory
+
+Running the engine with a receptor and a ligand but **no box arguments** is
+undefined behaviour. `src/main/main.cpp` declares the six box parameters
+uninitialised, Boost writes them only when the option is given, and nothing
+checks that they were — even though `--help` labels the section *"Search space
+(required)"*.
+
+What happens next depends on what is on the stack. Usually the run fails. On
+one CI runner it completed a full docking and wrote nine poses with affinities
+around **1.4 × 10⁸ kcal/mol**, exiting **0**.
+
+Confirmed with valgrind: *"Uninitialised value was created by a stack
+allocation"*. ASan and UBSan do not catch this — reading uninitialised stack
+memory is MemorySanitizer's territory, and MSan is not in Vynax's CI.
+
+A user who forgets `--size_x` can therefore get a result-shaped file instead of
+an error. Always pass the full box, or use `--maps` or `--autobox`. Tracked as
+[#75](https://github.com/fabiobove-dr/vynax/issues/75).
+
 ### A throwing destructor in the thread pool
 
 `~parallel_for` joins its thread group, and the join can throw. An exception

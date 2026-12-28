@@ -90,6 +90,13 @@ still byte-for-byte AutoDock Vina 1.2.7.
   Reproduced: three runs at `--seed 42` produce three different conformers,
   and the log reports the substituted seed as though it were the requested one.
   Ordinary docking is unaffected (#57).
+- Running the engine with no search space arguments reads six uninitialised
+  `double`s. `src/main/main.cpp` declares them uninitialised, Boost writes them
+  only when the option is given, and nothing checks that it was — though
+  `--help` calls the section required. What follows depends on the stack:
+  usually the run fails, but on one CI runner it completed a full docking and
+  wrote nine poses at about 1.4e+08 kcal/mol with exit code 0. Confirmed with
+  valgrind; ASan and UBSan do not detect this class of bug. Tracked in #75.
 - First coverage measurement: 76.7% of lines, 89.4% of functions, 55.3% of
   branches. The engine's least-covered file is `cache.cpp` at 30.7%, which is
   also the file the project's own notes describe as hot in profiles — the
