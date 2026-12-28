@@ -1,0 +1,48 @@
+# Doxygen configuration for the Vynax C++ API reference.
+#
+# The inherited sources carry almost no doc comments — this generates a
+# navigable cross-reference of what exists and how it relates, not prose. That
+# is still worth having: the fastest way to understand a 15-year-old engine is
+# usually the call graph, not the comments.
+#
+# Doxygen is GPL and is invoked as a separate executable. It never links into
+# anything Vynax ships, which is what keeps the engine Apache-2.0.
+
+PROJECT_NAME           = "Vynax"
+PROJECT_BRIEF          = "C++ API reference"
+OUTPUT_DIRECTORY       = build/doxygen
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+
+INPUT                  = src/lib src/main src/split
+FILE_PATTERNS          = *.h *.cpp
+RECURSIVE              = YES
+
+# Undocumented code is the normal case here, so extract it anyway: an
+# unannotated cross-reference beats no cross-reference.
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+EXTRACT_PRIVATE        = NO
+
+# The inherited code is noisy and the warnings are not actionable by Vynax.
+# Silencing them keeps a docs build from burying a real problem.
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_DOC_ERROR      = YES
+
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+HAVE_DOT               = YES
+CALL_GRAPH             = NO
+CALLER_GRAPH           = NO
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = NO
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+
+GENERATE_TREEVIEW      = YES
+DISABLE_INDEX          = NO
+FULL_SIDEBAR           = NO

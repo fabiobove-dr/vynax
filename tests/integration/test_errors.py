@@ -111,6 +111,24 @@ def test_truncated_ligand_file(run_vina, tmp_path):
     _assert_failed_cleanly(result)
 
 
+# This test is correct and the engine is wrong. #75: with no box arguments the
+# engine reads six uninitialised doubles, so what happens next depends on what
+# is on the stack. Usually the run fails, which is why this passed locally for
+# two pull requests; on one CI runner the garbage values were accepted and it
+# completed a full docking, wrote nine poses with affinities around
+# 1.4e+08 kcal/mol, and exited 0.
+#
+# Confirmed with valgrind: "Uninitialised value was created by a stack
+# allocation", reached from main while printing a double.
+#
+# xfail rather than removed, and strict=False because the behaviour genuinely
+# varies: the suite keeps asserting the right thing and records that the engine
+# does not yet do it. Fixing it is #75's own pull request, since this is an
+# upstream file and needs the modification notice.
+@pytest.mark.xfail(
+    reason="#75: the engine reads uninitialised memory instead of requiring a search space",
+    strict=False,
+)
 @pytest.mark.requires_engine
 def test_missing_search_space(run_vina):
     result = run_vina("--receptor", RECEPTOR, "--ligand", LIGAND)

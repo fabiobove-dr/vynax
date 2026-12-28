@@ -23,6 +23,13 @@ pytest-xdist==3.6.1
 gcovr==8.3
 coverage==7.6.10
 
+# Documentation site. Doxygen itself is a system package, invoked as a separate
+# executable: it is GPL, and the boundary in AGENTS.md section 8 is what keeps
+# the engine Apache-2.0.
+mkdocs==1.6.1
+mkdocs-material==9.5.49
+mkdocs-git-revision-date-localized-plugin==1.3.0
+
 # Benchmark analysis (M2). Pinned now so the environment is reproducible from
 # the first benchmark run rather than from the first time someone notices.
 polars==1.17.1
