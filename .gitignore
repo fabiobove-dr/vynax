@@ -28,3 +28,11 @@ __pycache__/
 .pytest_cache/
 build/cmake-test/
 build/cmake-san-*/
+# Artefacts of `cd build/python && python setup.py build`. setup.py copies the
+# whole of src/lib here before compiling, so without this the bindings build
+# adds a duplicate of the engine to the working tree.
+build/python/build/
+build/python/src/
+build/python/vina/vina_wrapper.py
+build/python/vina/autodock_vina_wrap.cpp
+build/python/*.egg-info/

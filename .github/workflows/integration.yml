@@ -1,0 +1,54 @@
+name: integration
+
+# End-to-end workflow tests: every documented docking workflow, both entry
+# points, and what the engine does with input it cannot use.
+#
+# These assert structure, never numbers. A test asserting an energy belongs in
+# the regression suite, where the number's provenance is recorded — asserting
+# it here would give a suite that fails for two unrelated reasons and explains
+# neither.
+#
+# Runs in the pinned container: the Python bindings are built here too, and
+# building them against whatever SWIG and Boost the runner happens to ship
+# would make a failure impossible to attribute.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  workflows:
+    name: End-to-end workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # See docker/README.md: runners check out as UID 1001 and the image
+      # defaults to 1000, which surfaces as a CMake error about pkgRedirects.
+      - name: Match the container user to the runner
+        run: |
+          echo "VYNAX_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "VYNAX_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Build the pinned development image
+        run: make docker-build
+
+      # Built explicitly rather than left to skip: the bindings are a second
+      # entry point into the same engine, and a suite that silently skips them
+      # in CI is worse than one that does not claim to cover them.
+      - name: Build the Python bindings
+        run: make docker-run CMD="bash -c 'cd build/python && python3 setup.py build'"
+
+      - name: Integration tests
+        run: make docker-run CMD="make test-integration BUILD_DIR=build/cmake-docker"

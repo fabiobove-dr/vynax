@@ -53,6 +53,7 @@ indent-style = "space"
 [tool.pytest.ini_options]
 minversion = "7.0"
 testpaths = ["tests"]
+pythonpath = ["tests/integration"]
 addopts = "-ra --strict-markers --strict-config"
 markers = [
     "slow: takes more than a few seconds",
