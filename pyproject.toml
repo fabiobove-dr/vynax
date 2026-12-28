@@ -52,8 +52,11 @@ indent-style = "space"
 
 [tool.pytest.ini_options]
 minversion = "7.0"
-testpaths = ["tests"]
-pythonpath = ["tests/integration"]
+# benchmarks/tests is included: the runner's tests need no engine and run in
+# a tenth of a second, so there is no reason to hide them behind a separate
+# invocation that people then forget.
+testpaths = ["tests", "benchmarks/tests"]
+pythonpath = ["tests/integration", "benchmarks"]
 addopts = "-ra --strict-markers --strict-config"
 markers = [
     "slow: takes more than a few seconds",

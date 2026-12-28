@@ -34,6 +34,16 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Benchmark runner (`benchmarks/`), the first piece of the independent
+  benchmark framework. `vynax-bench run --config … --engine …` executes a
+  versioned YAML experiment against any docking executable through an adapter,
+  recording hardware, toolchain, binary SHA-256, seeds, per-phase timings and
+  every outcome. Six distinct outcomes — a crash, a timeout and an empty result
+  are three different things. Nothing is ever silently retried, because a retry
+  hides a determinism bug. Resumable: results are appended one JSON object per
+  line, so an interrupted run loses at most the job in flight.
+  **Verified to work with the Vynax engine deleted**, driving a docking binary
+  copied in as a black box (#19).
 - `scripts/upstream-drift.py` and a weekly `upstream-check.yml`, reporting how
   far AutoDock Vina has moved since the frozen baseline and maintaining a
   single tracking issue rather than opening one a week. Commits touching
