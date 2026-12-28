@@ -1,0 +1,133 @@
+# Upstream provenance
+
+Vynax is a fork of [AutoDock Vina](https://github.com/forlilab/AutoDock-Vina).
+This file records where the code came from, what the frozen baseline is, and
+every way Vynax diverges from it.
+
+It is the authoritative answer to the question *"is this behaviour Vina's or
+yours?"*.
+
+## Baseline
+
+| Property | Value |
+|---|---|
+| Upstream repository | `https://github.com/forlilab/AutoDock-Vina` |
+| Upstream default branch | `develop` |
+| Baseline tag | `v1.2.7` |
+| Baseline commit | `8eb40404f4f45608acb3b01427587ac049f27c1f` |
+| Baseline date | 2025-02-25 |
+| Baseline license | Apache License 2.0 |
+
+The baseline is **frozen**. `main` and `develop` were both created from
+`8eb4040` with no modifications, so `git diff 8eb4040..HEAD` is always the
+complete, reviewable set of Vynax changes.
+
+Upstream commits made after `v1.2.7` are deliberately *not* included. They are
+reachable as `upstream/develop` and are integrated only through explicit pull
+requests (see *Upstream integration* below).
+
+## Remotes
+
+```bash
+git remote add upstream https://github.com/forlilab/AutoDock-Vina.git
+git fetch upstream --tags
+```
+
+| Remote | URL | Role |
+|---|---|---|
+| `origin` | `github.com/fabiobove-dr/vynax` | Vynax |
+| `upstream` | `github.com/forlilab/AutoDock-Vina` | Reference, read-only |
+
+## Branches
+
+| Branch | Responsibility |
+|---|---|
+| `main` | Stable, released |
+| `develop` | Integration of new work |
+| `feature/*` | New functionality |
+| `perf/*` | Optimisation, no intended behaviour change |
+| `science/*` | New or changed scientific models |
+| `fix/*` | Corrections |
+| `benchmark/*` | Validation infrastructure |
+| `upstream/*` | Upstream synchronisation pull requests |
+
+## Divergence from baseline
+
+Only changes that affect what the software *does* are listed. Documentation,
+governance files, CI configuration and benchmark infrastructure are additive
+and do not alter docking behaviour; they are tracked in `CHANGELOG.md`.
+
+### Scientific behaviour
+
+| Area | Status | Milestone | Notes |
+|---|---|---|---|
+| Vina scoring function | Unchanged | — | Numerically identical to `v1.2.7` |
+| AD4 scoring function | Unchanged | — | Numerically identical to `v1.2.7` |
+| Vinardo scoring function | Unchanged | — | Numerically identical to `v1.2.7` |
+| Monte Carlo search | Unchanged | — | Numerically identical to `v1.2.7` |
+| BFGS local optimisation | Unchanged | — | Numerically identical to `v1.2.7` |
+| Hydrated docking | Unchanged | M6 | Validation planned, no change yet |
+| Covalent docking | Not present upstream | M7 | Research, not implemented |
+
+**Current state: Vynax produces bit-identical results to AutoDock Vina 1.2.7
+for every documented input.** Any future deviation is recorded in this table
+with the pull request that introduced it, the benchmark evidence, and whether
+it is reachable in legacy mode.
+
+### Modified upstream files
+
+| File | Change | Behaviour-affecting | PR |
+|---|---|---|---|
+| `README.md` | Replaced with Vynax README; upstream content and citations preserved | No | #1 |
+
+Every entry here must correspond to a file carrying the modification notice
+described in `NOTICE`.
+
+### Added files
+
+Added files are not derivative works of AutoDock Vina and carry Vynax
+copyright only. They are not listed individually; `git diff --diff-filter=A
+8eb4040..HEAD` is the inventory.
+
+### Removed files
+
+| File | Reason | PR |
+|---|---|---|
+| — | — | — |
+
+## Upstream integration
+
+Upstream is checked weekly by `.github/workflows/upstream-check.yml`.
+
+Integration is **never** an automatic merge. New upstream commits are brought
+in through a pull request on an `upstream/*` branch, and that pull request must
+state:
+
+1. The upstream commit range being integrated.
+2. Whether any integrated commit touches scoring, search, or I/O.
+3. The scientific regression result before and after, on the regression set.
+4. Whether the baseline tag in this file moves as a result.
+
+A pull request that changes numerical output and an upstream synchronisation
+pull request are never the same pull request.
+
+## Contributing back
+
+Fixes that are not Vynax-specific should be offered to upstream. Because Vynax
+is a GitHub fork, a pull request against `forlilab/AutoDock-Vina` can be opened
+directly from a branch here. Keep such branches rebased on `upstream/develop`,
+not on `develop`, so the diff stays reviewable for upstream maintainers.
+
+## License obligations
+
+Apache 2.0 section 4 requires that a derivative work:
+
+- Carries a copy of the License — `LICENSE`, unmodified from upstream.
+- Carries prominent notices stating that files were changed — per-file notices
+  plus this document.
+- Retains all copyright, patent, trademark and attribution notices from the
+  source — original headers are kept intact in every derived file.
+- Includes the contents of any upstream `NOTICE` file — upstream `v1.2.7` ships
+  no `NOTICE` file; attribution is provided in ours regardless.
+
+See `THIRD_PARTY_NOTICES.md` for dependency licensing.

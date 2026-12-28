@@ -1,26 +1,286 @@
-AutoDock Vina: Docking and virtual screening program
-----------------------------------------------------
+<div align="center">
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![PyPI version fury.io](https://img.shields.io/badge/version-1.2.5-green.svg)](https://pypi.python.org/pypi/ansicolortags/)
-[![Documentation Status](https://readthedocs.org/projects/autodock-vina/badge/?version=latest)](https://autodock-vina.readthedocs.io/en/latest/?badge=latest)
-[![Downloads](https://static.pepy.tech/personalized-badge/vina?period=total&units=international_system&left_color=grey&right_color=green&left_text=Downloads)](https://pepy.tech/project/vina)
+# Vynax
 
-**AutoDock Vina** is one of the **fastest** and **most widely used** **open-source** docking engines. It is a turnkey computational docking program that is based on a simple scoring function and rapid gradient-optimization conformational search. It was originally designed and implemented by Dr. Oleg Trott in the Molecular Graphics Lab, and it is now being maintained and develop by the Forli Lab at The Scripps Research Institute.
+**A high-performance, scientifically validated molecular docking engine derived from AutoDock Vina.**
 
-* AutoDock4.2 and Vina scoring functions
-* Support of simultaneous docking of multiple ligands and batch mode for virtual screening
-* Support of macrocycle molecules
-* Hydrated docking protocol
-* Can write and load external AutoDock maps
-* Python bindings for Python 3 (Linux and Mac)
+*Advancing open-source molecular docking through computational efficiency, physical realism, reproducibility and transparent scientific validation.*
 
-AutoDock Vina is distributed under the Apache License, Version 2.0.
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Baseline](https://img.shields.io/badge/baseline-AutoDock%20Vina%20v1.2.7-6aa84f.svg)](UPSTREAM.md)
+[![Status](https://img.shields.io/badge/status-pre--alpha-orange.svg)](ROADMAP.md)
+[![Platform](https://img.shields.io/badge/platform-Linux-lightgrey.svg)](#installation)
+[![Language](https://img.shields.io/badge/C%2B%2B-11%20to%2020-00599C.svg)](#architecture)
 
-## Documentation
+</div>
 
-The installation instructions, documentation and tutorials can be found on [readthedocs.org](https://autodock-vina.readthedocs.io/en/latest/).
+---
+
+> [!IMPORTANT]
+> **Vynax is pre-alpha and under active construction.** The engine is currently
+> byte-for-byte AutoDock Vina 1.2.7 — no scientific change has been made yet,
+> and that is deliberate. The first deliverable is an *independent benchmark
+> framework*, so that every improvement claimed later can be measured against a
+> frozen, public baseline. Until `v0.3.0`, use upstream AutoDock Vina for
+> production work.
+
+## Attribution
+
+Vynax is an independent open-source fork of [AutoDock Vina](https://github.com/forlilab/AutoDock-Vina),
+originally developed at The Scripps Research Institute.
+
+This project builds upon the scientific and engineering contributions of the
+original AutoDock Vina authors and contributors.
+
+Vynax is independently maintained and is **not affiliated with or endorsed by**
+the original AutoDock Vina developers or The Scripps Research Institute.
+
+The original source code and applicable copyright notices are preserved under
+the Apache License 2.0. See [`NOTICE`](NOTICE), [`AUTHORS.md`](AUTHORS.md) and
+[`UPSTREAM.md`](UPSTREAM.md).
+
+## Why this fork exists
+
+AutoDock Vina is one of the most widely used docking engines in the world. It is
+also, like most scientific software, difficult to improve with confidence:
+there is no standing, public, reproducible measurement of what it currently
+does, so there is no way to prove that a change made it better.
+
+Vynax starts from the other end. Before changing any science, it builds the
+instrument that can detect a change:
+
+1. **Freeze** AutoDock Vina 1.2.7 as an immutable baseline.
+2. **Measure** it — pose accuracy, physical validity, ranking, throughput,
+   memory, reproducibility — on public datasets, with published confidence
+   intervals.
+3. **Only then** optimise and extend, with every claim traceable to a
+   benchmark that anyone can re-run.
+
+The guiding principle: **every improvement claimed must be measurable,
+reproducible and independently verifiable.**
+
+## Feature status
+
+Nothing below is marked done until there is a public benchmark report backing
+it.
+
+| Capability | Status | Milestone |
+|---|---|---|
+| Vina, Vinardo and AD4 scoring functions | ✅ Inherited, unmodified | — |
+| Multiple-ligand and batch docking | ✅ Inherited, unmodified | — |
+| Macrocycle support | ✅ Inherited, unmodified | — |
+| Hydrated docking protocol | ✅ Inherited, unvalidated | M6 |
+| External AutoDock map I/O | ✅ Inherited, unmodified | — |
+| Python bindings | ✅ Inherited, unmodified | — |
+| CMake + Ninja build | 🚧 In progress | M1 |
+| Reproducible dev container | 🚧 In progress | M1 |
+| Independent benchmark framework | 📋 Planned | M2 |
+| Public baseline report | 📋 Planned | M3 |
+| Scientific regression suite | 📋 Planned | M3 |
+| CPU performance engineering | 📋 Planned | M4 |
+| Modular scoring architecture | 📋 Planned | M5 |
+| Hydration and solvation models | 🔬 Research | M6 |
+| Covalent docking | 🔬 Research | M7 |
+| Adaptive search, ensemble docking | 🔬 Research | M8 |
+| Optional GPU acceleration | 🔬 Research | M9 |
+
+✅ available · 🚧 in progress · 📋 planned · 🔬 research, feasibility not yet established
+
+## Quick start
+
+> Vynax currently builds exactly like AutoDock Vina 1.2.7. The unified
+> `make` interface described in [`AGENTS.md`](AGENTS.md) lands in M1.
+
+```bash
+git clone https://github.com/fabiobove-dr/vynax.git
+cd vynax/build/linux/release
+make -j"$(nproc)"
+./vina --help
+```
+
+Docking a ligand, unchanged from Vina:
+
+```bash
+./vina --receptor receptor.pdbqt --ligand ligand.pdbqt \
+       --center_x 11.0 --center_y 90.0 --center_z 57.0 \
+       --size_x 20 --size_y 20 --size_z 20 \
+       --exhaustiveness 32 --seed 42 \
+       --out docked.pdbqt
+```
+
+Python, unchanged from Vina:
+
+```python
+from vina import Vina
+
+v = Vina(sf_name="vina", seed=42)
+v.set_receptor("receptor.pdbqt")
+v.set_ligand_from_file("ligand.pdbqt")
+v.compute_vina_maps(center=[11.0, 90.0, 57.0], box_size=[20, 20, 20])
+v.dock(exhaustiveness=32, n_poses=20)
+v.write_poses("docked.pdbqt", n_poses=5, overwrite=True)
+```
+
+## Installation
+
+**Requirements**
+
+| | |
+|---|---|
+| OS | Linux (primary). macOS best-effort. Windows unsupported. |
+| Compiler | GCC 11+ or Clang 14+ |
+| Boost | 1.74+ — `system`, `thread`, `serialization`, `filesystem`, `program_options` |
+| Python | 3.10+ (bindings and tooling) |
+| SWIG | 4.0+ (bindings only) |
+
+```bash
+# Debian / Ubuntu
+sudo apt install build-essential libboost-all-dev swig python3-dev
+```
+
+Set `BOOST_INCLUDE` and `BASE` in `build/linux/release/Makefile` if Boost is
+not in a standard location.
+
+## Compatibility
+
+Compatibility with AutoDock Vina is a **release-blocking requirement**, not a
+goal. The targets are:
+
+- **100%** of the defined legacy CLI compatibility tests pass.
+- **100%** of the defined Python API compatibility tests pass.
+- **Zero** significant scientific regressions in legacy mode.
+
+Legacy mode is the default. Any future behaviour that deviates from Vina 1.2.7
+is opt-in, documented, and benchmarked before it ships.
+
+Compatibility is verified by the regression suite from M3 onward; until then
+it follows from the engine being unmodified.
+
+## Benchmarks and scientific validation
+
+Vynax ships its benchmark framework **in this repository**, and it is designed
+to run without Vynax: it drives any docking executable through an adapter, so
+the comparison between AutoDock Vina, AutoDock4 and Vynax does not depend on
+Vynax's own code being correct.
+
+**Reference engines:** AutoDock Vina 1.2.7 (frozen), AutoDock Vina upstream,
+AutoDock4, and — later — QuickVina 2, GNINA, AutoDock-GPU, Vina-GPU.
+None is redistributed; each is invoked as an external process. See
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+**Datasets:** Astex Diverse Set, PoseBusters, CASF-2016, PDBbind, LIT-PCBA,
+CrossDocked2020, CovDocker, DUD-E. Each is recorded in a registry with its
+source, checksum, licence and commercial-use status, and is split into
+regression / development / validation / holdout sets so that tuning cannot
+silently contaminate the final evaluation.
+
+**Metrics:** top-1 and top-5 symmetry-corrected RMSD, PoseBusters validity,
+Spearman and Kendall ranking correlation, Pearson / RMSE / MAE on affinity,
+EF1% / EF5% / BEDROC / PR-AUC on screening, seed-to-seed variability, failure
+rate, wall-clock and CPU time, p50/p95/p99 latency, peak RSS, allocation count,
+cache misses and parallel efficiency.
+
+**Statistical protocol:** documented hardware and compiler flags, engine SHAs,
+versioned datasets and configurations, repeated runs with fixed seeds, 95%
+confidence intervals, paired analysis on identical complexes, explicit failure
+accounting, and comparison at both equal time and equal accuracy.
+
+No performance or accuracy numbers are published in this README until the
+baseline report exists. When it does, it will live at
+[fabiobove-dr.github.io/vynax](https://fabiobove-dr.github.io/vynax/).
+
+## Architecture
+
+The engine is being refactored gradually. The target shape separates search
+from scoring from physics from the compute backend, so a new model can be added
+without touching the core.
+
+```
+          CLI ──┐
+       Python ──┼──▶  Public API  ──▶  Docking Core
+          C++ ──┘                           │
+                     ┌──────────────┬───────┴───────┬──────────────┐
+                     ▼              ▼               ▼              ▼
+                  Search         Scoring        Physics        Backends
+                     │              │               │              │
+              legacy │ adaptive     │ vina          │ hydration    │ cpu reference
+                                    │ vinardo       │ solvation    │ cpu optimised
+                                    │ ad4           │ covalent     │ gpu optional
+```
+
+Every scientific capability must be available on CPU. GPU is an optimisation,
+never a requirement — including for `v1.0.0`.
+
+| Area | Technology |
+|---|---|
+| Core | C++ (C++11 today, migrating progressively to C++20) |
+| Build | CMake + Ninja |
+| Compilers | GCC, Clang |
+| Bindings | SWIG (pybind11 only if measurably better) |
+| Testing | GoogleTest, pytest |
+| Benchmarking | Google Benchmark, Polars, Plotly |
+| Profiling | perf, Valgrind |
+| Analysis | clang-tidy, cppcheck, sanitizers |
+| Docs | MkDocs + Doxygen |
+| CI | GitHub Actions |
+
+## Roadmap
+
+| Release | Objective |
+|---|---|
+| `v0.1.0` | Repository, build system, developer experience |
+| `v0.2.0` | Independent benchmark framework |
+| `v0.3.0` | Frozen baseline and scientific regression suite |
+| `v0.4.0` | CPU performance optimisation |
+| `v0.5.0` | Modular scoring architecture |
+| `v0.6.0` | Hydration-aware docking |
+| `v0.7.0` | Solvation models |
+| `v0.8.0` | Covalent docking |
+| `v0.9.0` | Advanced search and stabilisation |
+| `v1.0.0` | Stable, validated, CPU-only release |
+| `v1.1.0+` | Optional GPU acceleration |
+
+Full detail, with milestone definitions of done, in [`ROADMAP.md`](ROADMAP.md).
+
+## Contributing
+
+Contributions are welcome. Three rules matter more than the rest:
+
+1. **One kind of change per pull request.** Refactoring, optimisation and
+   scientific change are never mixed — otherwise the benchmark cannot attribute
+   the effect.
+2. **A performance claim needs a benchmark.** A scientific claim needs a
+   benchmark and a confidence interval.
+3. **Never copy GPL code into this repository.** AutoDock4 is a reference
+   executable, not a source of source.
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). If you are an AI coding agent, read
+[`AGENTS.md`](AGENTS.md) first — it is written for you.
 
 ## Citations
-* [J. Eberhardt, D. Santos-Martins, A. F. Tillack, and S. Forli. (2021). AutoDock Vina 1.2.0: New Docking Methods, Expanded Force Field, and Python Bindings. Journal of Chemical Information and Modeling.](https://pubs.acs.org/doi/10.1021/acs.jcim.1c00203) 
-* [O. Trott and A. J. Olson. (2010). AutoDock Vina: improving the speed and accuracy of docking with a new scoring function, efficient optimization, and multithreading. Journal of computational chemistry, 31(2), 455-461.](https://onlinelibrary.wiley.com/doi/10.1002/jcc.21334)
+
+**Using Vynax does not replace citing AutoDock Vina.** The science Vynax runs
+today is theirs.
+
+- J. Eberhardt, D. Santos-Martins, A. F. Tillack, and S. Forli (2021).
+  *AutoDock Vina 1.2.0: New Docking Methods, Expanded Force Field, and Python
+  Bindings.* Journal of Chemical Information and Modeling.
+  [doi:10.1021/acs.jcim.1c00203](https://doi.org/10.1021/acs.jcim.1c00203)
+- O. Trott and A. J. Olson (2010). *AutoDock Vina: improving the speed and
+  accuracy of docking with a new scoring function, efficient optimization, and
+  multithreading.* Journal of Computational Chemistry, 31(2), 455–461.
+  [doi:10.1002/jcc.21334](https://doi.org/10.1002/jcc.21334)
+
+To cite Vynax itself, see [`CITATION.cff`](CITATION.cff).
+
+## License
+
+Apache License 2.0. See [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) and
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+## Acknowledgements
+
+To Dr. Oleg Trott, who designed and implemented AutoDock Vina; to the Forli Lab
+at The Scripps Research Institute, who have maintained and advanced it; and to
+every contributor to the upstream project. Vynax is a fork, which means all of
+the hard parts were solved by someone else first.

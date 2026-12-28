@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or discussion
+    url: https://github.com/fabiobove-dr/vynax/discussions
+    about: Usage questions, ideas and anything that is not yet a concrete task.
+  - name: Security vulnerability
+    url: https://github.com/fabiobove-dr/vynax/security/advisories/new
+    about: Report privately. Please do not open a public issue.
+  - name: Upstream AutoDock Vina
+    url: https://github.com/forlilab/AutoDock-Vina/issues
+    about: If the problem also happens with AutoDock Vina 1.2.7, it belongs upstream too.
