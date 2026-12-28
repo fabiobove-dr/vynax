@@ -70,6 +70,7 @@ nav:
   - Evidence:
       - What is verified: verification.md
       - Methodology: methodology.md
+      - Benchmark framework: benchmarking.md
       - Datasets: datasets.md
       - Known limitations: limitations.md
   - Project:

@@ -1,0 +1,33 @@
+# The smallest experiment that exercises the whole runner.
+#
+# It uses inputs already in the repository, referenced in place: example/ is
+# 113 MB, so copying any of it into a fixture would make the repository
+# unpleasant to clone for no gain.
+#
+# This is not a scientific benchmark and must never be quoted as one. One
+# complex at low exhaustiveness says that the runner works; it says nothing
+# whatever about docking accuracy.
+
+name: smoke
+version: 1
+description: >-
+  One known complex at two seeds. Exercises the runner end to end: provenance,
+  execution, parsing, failure recording and resumption.
+
+dataset: repository examples
+dataset_version: "example/ at the current commit"
+
+# Two seeds, so the runner is exercised on repeated measurement of the same
+# complex -- which is the shape every real experiment has.
+seeds: [42, 7]
+
+exhaustiveness: 4
+cpu: 2
+timeout_seconds: 600
+
+complexes:
+  - id: 1iep
+    receptor: example/python_scripting/1iep_receptor.pdbqt
+    ligand: example/python_scripting/1iep_ligand.pdbqt
+    center: [15.190, 53.903, 16.917]
+    size: [20.0, 20.0, 20.0]

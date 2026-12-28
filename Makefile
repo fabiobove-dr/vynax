@@ -178,8 +178,15 @@ coverage: ## Measure test coverage (never benchmark a coverage build)
         benchmark-reproducibility
 benchmark: ## Default benchmark suite
 	$(call pending,benchmark,M2 — issue #19)
+benchmark-smoke: ## Exercise the benchmark runner end to end (not a benchmark)
+	@python3 benchmarks/runner/cli.py run \
+		--config benchmarks/configurations/smoke.yaml --engine vynax
+
+benchmark-engines: ## List the engines the runner can drive
+	@python3 benchmarks/runner/cli.py engines
+
 benchmark-quick: ## Fast benchmark, PR-sized
-	$(call pending,benchmark-quick,M2 — issue #19)
+	$(call pending,benchmark-quick,M2 — the dataset registry, issue #21)
 benchmark-full: ## Release-grade benchmark, dedicated runner only
 	$(call pending,benchmark-full,M2 — issue #19)
 benchmark-vina: ## Benchmark upstream AutoDock Vina 1.2.7
