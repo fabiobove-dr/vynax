@@ -178,6 +178,7 @@ make profile-memory
 
 make docs               # MkDocs + Doxygen; --strict, broken links fail
 make docs-serve
+make dist               # assemble a release, dry run; refuses one it cannot justify
 make report
 ```
 
