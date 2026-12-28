@@ -1,0 +1,160 @@
+# Vynax — one command per intention.
+#
+# This is a dispatcher. Build logic lives in CMakeLists.txt, everything else in
+# scripts/. A Makefile that grows real logic recreates exactly the problem the
+# CMake migration solved, so keep recipes here to a line or two.
+#
+# Targets that belong to a milestone that has not landed fail with a message
+# saying so, rather than failing with a confusing error or, worse, silently
+# doing nothing.
+
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+
+BUILD_DIR    ?= build/cmake
+BUILD_TYPE   ?= Release
+GENERATOR    ?= Ninja
+JOBS         ?= $(shell nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+CMAKE_ARGS   ?=
+
+CONFIGURE = cmake -S . -B "$(BUILD_DIR)" -G "$(GENERATOR)" \
+            -DCMAKE_BUILD_TYPE=$(BUILD_TYPE) $(CMAKE_ARGS)
+
+# A milestone target that does not exist yet.
+define pending
+	@printf '\033[33m%s\033[0m is not implemented yet — it lands in %s.\n' "$(1)" "$(2)"; \
+	printf 'See ROADMAP.md and the open issues for that milestone.\n'; \
+	exit 1
+endef
+
+.PHONY: help
+help: ## Show this help
+	@printf '\033[1mVynax\033[0m — make <target>\n\n'
+	@awk 'BEGIN {FS = ":.*?## "} \
+		/^[a-zA-Z0-9_-]+:.*?## / {printf "  \033[36m%-28s\033[0m %s\n", $$1, $$2} \
+		/^##@/ {printf "\n\033[1m%s\033[0m\n", substr($$0, 5)}' $(MAKEFILE_LIST)
+	@printf '\n  Variables: BUILD_TYPE=%s BUILD_DIR=%s GENERATOR=%s JOBS=%s\n\n' \
+		"$(BUILD_TYPE)" "$(BUILD_DIR)" "$(GENERATOR)" "$(JOBS)"
+
+##@ Environment
+
+.PHONY: setup
+setup: ## Install development dependencies
+	@bash scripts/setup.sh
+
+.PHONY: doctor
+doctor: ## Check that the toolchain is usable
+	@bash scripts/doctor.sh
+
+##@ Build
+
+.PHONY: configure
+configure: ## Configure the build tree
+	$(CONFIGURE)
+
+.PHONY: build
+build: configure ## Build (default: Release)
+	cmake --build "$(BUILD_DIR)" --parallel $(JOBS)
+
+.PHONY: release
+release: ## Optimised build
+	@$(MAKE) build BUILD_TYPE=Release
+
+.PHONY: debug
+debug: ## Debug build
+	@$(MAKE) build BUILD_TYPE=Debug BUILD_DIR=build/cmake-debug
+
+.PHONY: install
+install: build ## Install into PREFIX (default /usr/local)
+	cmake --install "$(BUILD_DIR)" $(if $(PREFIX),--prefix "$(PREFIX)",)
+
+.PHONY: clean
+clean: ## Remove build trees
+	@rm -rf build/cmake build/cmake-debug build/cmake-* site/ coverage/
+	@find build -name '*.o' -delete 2>/dev/null || true
+	@rm -f build/linux/*/vina build/linux/*/vina_split 2>/dev/null || true
+	@echo "cleaned"
+
+##@ Validation
+
+.PHONY: test
+test: test-unit test-integration ## Run every available test suite
+
+.PHONY: test-unit
+test-unit: ## Unit tests (GoogleTest)
+	$(call pending,test-unit,M1 — issue #13)
+
+.PHONY: test-integration
+test-integration: ## End-to-end workflow tests
+	$(call pending,test-integration,M1 — issue #17)
+
+.PHONY: test-regression
+test-regression: ## Numerical regression against the frozen baseline
+	$(call pending,test-regression,M3 — issue #14)
+
+.PHONY: test-scientific
+test-scientific: ## Pose accuracy, validity and ranking
+	$(call pending,test-scientific,M3 — issue #50)
+
+.PHONY: smoke
+smoke: build ## Dock one known complex and check the engine runs
+	@bash scripts/smoke.sh "$(BUILD_DIR)/vina"
+
+##@ Code quality
+
+.PHONY: format
+format: ## Format C++ and Python in place
+	$(call pending,format,M1 — issue #12)
+
+.PHONY: lint
+lint: ## Check formatting and run static analysis
+	$(call pending,lint,M1 — issues #11 and #12)
+
+.PHONY: sanitize
+sanitize: ## Build and test under ASan and UBSan
+	$(call pending,sanitize,M1 — issue #11)
+
+.PHONY: coverage
+coverage: ## Measure test coverage
+	$(call pending,coverage,M1 — issue #18)
+
+##@ Benchmarks
+
+.PHONY: benchmark benchmark-quick benchmark-full benchmark-vina benchmark-ad4 \
+        benchmark-compare benchmark-performance benchmark-accuracy \
+        benchmark-reproducibility
+benchmark: ## Default benchmark suite
+	$(call pending,benchmark,M2 — issue #19)
+benchmark-quick: ## Fast benchmark, PR-sized
+	$(call pending,benchmark-quick,M2 — issue #19)
+benchmark-full: ## Release-grade benchmark, dedicated runner only
+	$(call pending,benchmark-full,M2 — issue #19)
+benchmark-vina: ## Benchmark upstream AutoDock Vina 1.2.7
+	$(call pending,benchmark-vina,M2 — issue #19)
+benchmark-ad4: ## Benchmark AutoDock4
+	$(call pending,benchmark-ad4,M2 — issue #20)
+benchmark-compare: ## Compare engines
+	$(call pending,benchmark-compare,M2 — issue #25)
+benchmark-performance: ## Timing, memory and scaling
+	$(call pending,benchmark-performance,M2 — issue #24)
+benchmark-accuracy: ## Pose accuracy and physical validity
+	$(call pending,benchmark-accuracy,M2 — issues #22 and #23)
+benchmark-reproducibility: ## Determinism and seed variability
+	$(call pending,benchmark-reproducibility,M3 — issue #16)
+
+##@ Profiling
+
+.PHONY: profile profile-memory
+profile: ## CPU profile
+	$(call pending,profile,M4 — issue #27)
+profile-memory: ## Memory profile
+	$(call pending,profile-memory,M4 — issue #28)
+
+##@ Documentation
+
+.PHONY: docs report
+docs: ## Build the documentation site
+	$(call pending,docs,M1 — issue #48)
+report: ## Build the benchmark report
+	$(call pending,report,M2 — issue #26)
