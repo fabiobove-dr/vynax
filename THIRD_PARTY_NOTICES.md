@@ -20,9 +20,14 @@ asking *"can this be redistributed?"*.
 |---|---|---|---|
 | [Boost](https://www.boost.org/) (`system`, `thread`, `serialization`, `filesystem`, `program_options`) | BSL-1.0 | Static or dynamic | Yes |
 | C++ standard library (libstdc++ / libc++) | GPL-3.0 with GCC Runtime Library Exception / Apache-2.0 with LLVM exception | Dynamic | Yes |
+| GCC Runtime Library (libgcc) | GPL-3.0 with GCC Runtime Library Exception | Dynamic | Yes |
+| C standard library (glibc) | LGPL-2.1-or-later | Dynamic | Yes |
 
 The GCC Runtime Library Exception and the LLVM exception both permit
 distribution of binaries compiled against these libraries under any licence.
+The LGPL permits dynamic linking of glibc without relicensing the program;
+a statically linked glibc would need re-examining, which is why
+`VYNAX_STATIC` links Boost and libstdc++ statically but not the C library.
 
 ## Python bindings
 

@@ -34,6 +34,17 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- `scripts/check-licenses.py`, enforcing that nothing with a copyleft licence
+  is linked into the engine. It checks the declared manifest in
+  `.github/licenses-allowed.yml` against **what the binary is actually linked
+  against**, via the SBOM, so an undeclared dependency fails CI rather than
+  being discovered at release. It also requires every declared component to
+  appear in `THIRD_PARTY_NOTICES.md` (#3).
+- `scripts/check-modification-notices.py`, enforcing Apache-2.0 §4(b): an
+  inherited file that differs from the frozen baseline must carry a Vynax
+  modification notice. `--fix` inserts one below the original header, never
+  replacing it. Wired into `license-check.yml`, with `make check-licences` for
+  both checks locally (#2).
 - Release process: `scripts/release.sh` assembles a source archive, static
   Linux binaries, a CycloneDX SBOM, checksums, release notes with provenance,
   and the known limitations, behind preflight gates that refuse a release which

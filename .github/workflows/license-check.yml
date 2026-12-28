@@ -1,0 +1,71 @@
+name: license-check
+
+# Vynax is Apache-2.0 and must stay that way. Two things threaten that, and
+# both are quiet:
+#
+#   - a copyleft dependency linked into the engine relicenses the project
+#   - an inherited file changed without a notice violates Apache-2.0 §4(b)
+#
+# Neither announces itself. Both are caught here.
+#
+# Runs in the pinned container because the licence check reads the SBOM, which
+# is generated from what the binary is actually linked against -- that needs a
+# real build, with the toolchain the project pins.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: license-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  compliance:
+    name: Licences and modification notices
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the notice check diffs against the frozen baseline
+
+      - name: Match the container user to the runner
+        run: |
+          echo "VYNAX_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "VYNAX_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Build the pinned development image
+        run: make docker-build
+
+      # §4(b): a derivative work carries prominent notices stating that files
+      # were changed. Runs without a build.
+      - name: Modification notices
+        run: make docker-run CMD="python3 scripts/check-modification-notices.py"
+
+      # Needs the binary: the check compares the declared manifest against what
+      # the binary is really linked against, so an undeclared dependency fails
+      # here rather than being discovered at release.
+      - name: Build
+        run: make docker-run CMD="make build BUILD_DIR=build/cmake-docker"
+
+      - name: Licences
+        run: make docker-run CMD="python3 scripts/check-licenses.py"
+
+      - name: Generate the SBOM
+        run: |
+          make docker-run CMD="python3 scripts/sbom.py \
+            --binary build/cmake-docker/vina \
+            --version ${{ github.sha }} \
+            --output build/sbom.cdx.json"
+
+      - name: Upload the SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: build/sbom.cdx.json
+          retention-days: 30
