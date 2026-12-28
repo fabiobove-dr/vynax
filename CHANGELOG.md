@@ -34,6 +34,13 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- `scripts/upstream-drift.py` and a weekly `upstream-check.yml`, reporting how
+  far AutoDock Vina has moved since the frozen baseline and maintaining a
+  single tracking issue rather than opening one a week. Commits touching
+  scoring, search or parsing are listed separately, because those cannot be
+  integrated without a scientific regression run. It never merges anything.
+  First run: 28 commits ahead, one of them touching `src/lib/precalculate.h`
+  (#4).
 - `scripts/check-licenses.py`, enforcing that nothing with a copyleft licence
   is linked into the engine. It checks the declared manifest in
   `.github/licenses-allowed.yml` against **what the binary is actually linked
