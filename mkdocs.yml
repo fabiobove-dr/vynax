@@ -1,0 +1,111 @@
+# Vynax documentation site.
+#
+# The project's claim is independent verifiability, which requires the
+# methodology, the evidence and the limitations to be readable by someone who
+# has not cloned the repository. That, rather than a tour of features, is what
+# this site is for.
+#
+# Upstream's Sphinx tutorials under docs/source/ are left where they are and
+# linked rather than rewritten. The engine is byte-for-byte identical to
+# AutoDock Vina 1.2.7, so those tutorials are correct for Vynax as they stand;
+# a paraphrase would be a worse copy that drifts.
+
+site_name: Vynax
+site_description: >-
+  A benchmark-driven fork of AutoDock Vina. Every claimed improvement is
+  measurable, reproducible and independently verifiable.
+site_url: https://fabiobove-dr.github.io/vynax/
+repo_url: https://github.com/fabiobove-dr/vynax
+repo_name: fabiobove-dr/vynax
+edit_uri: edit/develop/docs/
+copyright: >-
+  Vynax is Apache-2.0. Derived from AutoDock Vina, © Dr. Oleg Trott and the
+  Forli Lab at Scripps Research.
+
+docs_dir: docs
+
+# Upstream's Sphinx tree stays in place; it is not part of this site's build.
+exclude_docs: |
+  source/
+  Makefile
+  make.bat
+  requirements.txt
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - content.code.copy
+    - content.action.edit
+    - search.highlight
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Installation: installation.md
+      - First docking: getting-started.md
+      - Docking workflows: workflows.md
+  - Reference:
+      - Command line: cli.md
+      - Python API: python.md
+      - C++ API: api/index.html
+  - Evidence:
+      - What is verified: verification.md
+      - Methodology: methodology.md
+      - Datasets: datasets.md
+      - Known limitations: limitations.md
+  - Project:
+      - Relationship to AutoDock Vina: upstream.md
+      - Developing: developing.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+plugins:
+  - search
+
+# A documentation site whose own links are wrong undermines the thing it exists
+# to support. mkdocs reports broken anchors at INFO by default, which means a
+# --strict build sails past them; these raise them to real failures.
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/fabiobove-dr/vynax

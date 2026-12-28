@@ -195,8 +195,12 @@ profile-memory: ## Memory profile
 
 ##@ Documentation
 
-.PHONY: docs report
+.PHONY: docs docs-serve report
 docs: ## Build the documentation site
-	$(call pending,docs,M1 — issue #48)
+	@bash scripts/docs.sh
+
+docs-serve: ## Build the documentation site and serve it on localhost:8000
+	@bash scripts/docs.sh --serve
+
 report: ## Build the benchmark report
 	$(call pending,report,M2 — issue #26)

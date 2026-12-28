@@ -34,6 +34,12 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Documentation site built with MkDocs and Material, published to
+  <https://fabiobove-dr.github.io/vynax/> from `main`, with a Doxygen C++
+  reference folded in. The command-line page is generated from the built
+  binary rather than written by hand, so it cannot drift from it. Upstream's
+  Sphinx tutorials are linked with attribution rather than rewritten: the
+  engine is byte-identical, so they are already correct (#48).
 - `make coverage`, producing HTML, LCOV and JSON from gcovr plus a Python
   report, with a CI job that publishes the report and comments the per-file
   delta on pull requests. Reported, never gated: a threshold imposed before
@@ -84,6 +90,13 @@ still byte-for-byte AutoDock Vina 1.2.7.
   Reproduced: three runs at `--seed 42` produce three different conformers,
   and the log reports the substituted seed as though it were the requested one.
   Ordinary docking is unaffected (#57).
+- Running the engine with no search space arguments reads six uninitialised
+  `double`s. `src/main/main.cpp` declares them uninitialised, Boost writes them
+  only when the option is given, and nothing checks that it was — though
+  `--help` calls the section required. What follows depends on the stack:
+  usually the run fails, but on one CI runner it completed a full docking and
+  wrote nine poses at about 1.4e+08 kcal/mol with exit code 0. Confirmed with
+  valgrind; ASan and UBSan do not detect this class of bug. Tracked in #75.
 - First coverage measurement: 76.7% of lines, 89.4% of functions, 55.3% of
   branches. The engine's least-covered file is `cache.cpp` at 30.7%, which is
   also the file the project's own notes describe as hot in profiles — the

@@ -44,6 +44,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         file \
         gdb \
         valgrind \
+        doxygen \
+        graphviz \
         linux-perf \
         bc \
         jq \

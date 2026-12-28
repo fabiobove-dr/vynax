@@ -176,7 +176,8 @@ make benchmark-reproducibility
 make profile
 make profile-memory
 
-make docs
+make docs               # MkDocs + Doxygen; --strict, broken links fail
+make docs-serve
 make report
 ```
 

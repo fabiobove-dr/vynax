@@ -265,6 +265,12 @@ No performance or accuracy numbers are published in this README until the
 baseline report exists. When it does, it will live at
 [fabiobove-dr.github.io/vynax](https://fabiobove-dr.github.io/vynax/).
 
+That site is live now, without the numbers. The two pages worth reading first
+are [what is verified](https://fabiobove-dr.github.io/vynax/verification/),
+which lists every claim the project currently makes with the command that
+checks it and an explicit list of what is *not* checked, and
+[known limitations](https://fabiobove-dr.github.io/vynax/limitations/).
+
 ## Known limitations
 
 Findings about the **inherited** AutoDock Vina 1.2.7 engine, confirmed in this
