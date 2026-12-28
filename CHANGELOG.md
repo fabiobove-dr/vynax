@@ -34,6 +34,12 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- pytest integration suite under `tests/integration/`, wired to
+  `make test-integration` and run in CI inside the pinned container. 37 tests
+  in about two minutes covering rigid, flexible, macrocycle, multi-ligand,
+  batch, hydrated and external-map workflows, `vina_split`, the Python
+  bindings, and what the engine does with input it cannot use. Structural
+  assertions only — energies belong to the regression suite (#17).
 - `.clang-format`, `.clang-tidy`, `pyproject.toml` with Ruff, pinned
   `requirements-dev.txt`, optional pre-commit, `.git-blame-ignore-revs` (#12).
   C++ formatting is enforced on changed lines only; the inherited sources are

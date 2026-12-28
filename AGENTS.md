@@ -215,13 +215,20 @@ uninformative at the same time:
 | Layer | Asserts | Lives in | Speed |
 |---|---|---|---|
 | unit | what a function computes | `tests/unit/` (GoogleTest) | seconds |
-| integration | the workflow runs and its output is well-formed | `tests/integration/` (pytest) | minutes |
+| integration | the workflow runs and its output is well-formed | `tests/integration/` (pytest) | ~2 min |
 | regression | the numbers match the frozen baseline, bit-exact | `tests/regression/` | minutes |
 | scientific | the poses are accurate and physically valid | `tests/scientific/` | long |
 
 A test asserting an energy belongs in regression, where its provenance is
 recorded — not in a unit test. A test asserting that a flag is still plumbed
 through three layers belongs in integration.
+
+Integration tests take their inputs from `example/`, referenced in place. That
+directory is 113 MB, so a fixture copying any of it would make the repository
+unpleasant to clone for no gain. `tests/integration/pdbqt.py` is a deliberately
+minimal reader: it knows only what the assertions need and raises rather than
+skipping a line it cannot parse, because a reader that quietly parses nothing
+makes every test pass.
 
 To add a unit test, put it in an existing `tests/unit/test_*.cpp` or add a file
 and list it in `tests/CMakeLists.txt`. Two rules specific to this codebase:
