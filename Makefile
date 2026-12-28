@@ -195,12 +195,15 @@ profile-memory: ## Memory profile
 
 ##@ Documentation
 
-.PHONY: docs docs-serve report
+.PHONY: docs docs-serve dist report
 docs: ## Build the documentation site
 	@bash scripts/docs.sh
 
 docs-serve: ## Build the documentation site and serve it on localhost:8000
 	@bash scripts/docs.sh --serve
+
+dist: ## Assemble a release (dry run; pass VERSION=vX.Y.Z)
+	@bash scripts/release.sh $(if $(VERSION),--version $(VERSION))
 
 report: ## Build the benchmark report
 	$(call pending,report,M2 — issue #26)

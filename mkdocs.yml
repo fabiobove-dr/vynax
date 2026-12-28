@@ -75,6 +75,7 @@ nav:
   - Project:
       - Relationship to AutoDock Vina: upstream.md
       - Developing: developing.md
+      - Releasing: releasing.md
 
 markdown_extensions:
   - admonition

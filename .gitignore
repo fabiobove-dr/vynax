@@ -41,3 +41,5 @@ build/cmake-coverage/
 docs/api/
 build/doxygen/
 site/
+dist/
+build/release/

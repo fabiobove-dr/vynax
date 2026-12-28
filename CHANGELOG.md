@@ -34,6 +34,17 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Release process: `scripts/release.sh` assembles a source archive, static
+  Linux binaries, a CycloneDX SBOM, checksums, release notes with provenance,
+  and the known limitations, behind preflight gates that refuse a release which
+  cannot be reproduced. `make dist` dry-runs it; a tag triggers
+  `.github/workflows/release.yml`. **A final release without a benchmark report
+  is refused**, so no final release can be cut until M2 lands — the rule
+  working rather than a gap. Verification is a hard gate and runs against the
+  binary being shipped: deterministic across thread counts, and byte-identical
+  to the upstream makefile build (#51).
+- `scripts/sbom.py`, generating CycloneDX 1.5 from what the binary is actually
+  linked against rather than from what the build files declare (#51).
 - Documentation site built with MkDocs and Material, published to
   <https://fabiobove-dr.github.io/vynax/> from `main`, with a Doxygen C++
   reference folded in. The command-line page is generated from the built
@@ -90,6 +101,11 @@ still byte-for-byte AutoDock Vina 1.2.7.
   Reproduced: three runs at `--seed 42` produce three different conformers,
   and the log reports the substituted seed as though it were the requested one.
   Ordinary docking is unaffected (#57).
+- `git describe` follows Vynax's tags but `src/main/main.cpp` hardcodes
+  upstream's name, so the first Vynax tag would make the binary announce itself
+  as `AutoDock Vina v0.1.0` — a release upstream has never made — in the header
+  of every log and every output file. Blocks the first release; the release
+  preflight refuses it. Tracked in #77.
 - Running the engine with no search space arguments reads six uninitialised
   `double`s. `src/main/main.cpp` declares them uninitialised, Boost writes them
   only when the option is given, and nothing checks that it was — though

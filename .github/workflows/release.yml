@@ -1,0 +1,78 @@
+name: release
+
+# Tagging publishes a release. The gates live in scripts/release.sh so they can
+# be run locally before anyone tags anything: by the time a tag exists, a
+# failing check is an embarrassment rather than a safeguard.
+#
+# Everything runs in the pinned container, so the published binary is built by
+# the toolchain the project pins rather than whatever the runner happens to
+# ship this month.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to assemble, e.g. v0.1.0-rc1 (dry run only)"
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Assemble and publish
+    runs-on: ubuntu-24.04
+
+    # Only the tag push publishes. workflow_dispatch is a dry run, which is how
+    # the process gets exercised without burning a version number.
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version string comes from git describe
+
+      - name: Match the container user to the runner
+        run: |
+          echo "VYNAX_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "VYNAX_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Build the pinned development image
+        run: make docker-build
+
+      - name: Record the toolchain
+        run: make docker-toolchain
+
+      - name: Assemble (dry run)
+        run: |
+          VERSION="${{ inputs.version || github.ref_name }}"
+          make docker-run CMD="bash scripts/release.sh --version $VERSION"
+
+      - name: Upload the artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ inputs.version || github.ref_name }}
+          path: dist/
+          retention-days: 30
+
+      # Publishing runs on the host rather than in the container, because gh
+      # needs the runner's token and the artifacts are already assembled.
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ github.ref_name }}"
+          ARGS=(--title "Vynax $VERSION" --notes-file dist/RELEASE-NOTES.md)
+          case "$VERSION" in
+              *-*) ARGS+=(--prerelease) ;;
+          esac
+          gh release create "$VERSION" "${ARGS[@]}" dist/*
