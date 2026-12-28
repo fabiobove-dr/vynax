@@ -1,0 +1,5 @@
+# The dev image does not copy the source tree — compose mounts it. Keep the
+# build context small so `docker build` does not ship the repository to the
+# daemon on every invocation.
+*
+!docker/
