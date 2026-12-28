@@ -1,0 +1,76 @@
+name: documentation
+
+# Builds the site on every pull request so a broken link or a missing page
+# fails there rather than on the published site, and deploys to GitHub Pages
+# from main.
+#
+# Built inside the pinned container: the command-line reference is generated
+# from the built binary, so the docs build needs a working toolchain, not just
+# mkdocs.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: documentation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version string comes from git describe
+
+      - name: Match the container user to the runner
+        run: |
+          echo "VYNAX_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "VYNAX_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Build the pinned development image
+        run: make docker-build
+
+      # --strict, plus the anchor validation in mkdocs.yml: a site whose own
+      # links are wrong undermines the thing it exists to support.
+      - name: Build
+        run: make docker-run CMD="make build docs BUILD_DIR=build/cmake-docker"
+
+      - name: Upload the site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/
+          retention-days: 7
+
+      - name: Upload for Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

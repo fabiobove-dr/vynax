@@ -34,6 +34,12 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Documentation site built with MkDocs and Material, published to
+  <https://fabiobove-dr.github.io/vynax/> from `main`, with a Doxygen C++
+  reference folded in. The command-line page is generated from the built
+  binary rather than written by hand, so it cannot drift from it. Upstream's
+  Sphinx tutorials are linked with attribution rather than rewritten: the
+  engine is byte-identical, so they are already correct (#48).
 - `make coverage`, producing HTML, LCOV and JSON from gcovr plus a Python
   report, with a CI job that publishes the report and comments the per-file
   delta on pull requests. Reported, never gated: a threshold imposed before
