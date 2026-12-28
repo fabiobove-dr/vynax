@@ -1,0 +1,34 @@
+# Vynax development environment.
+#
+#   docker compose -f docker/compose.yaml run --rm dev make doctor build smoke
+#
+# The source tree is mounted rather than copied, so an edit on the host is
+# visible immediately and does not mean rebuilding the image. ccache lives in a
+# named volume, which turns the second build from minutes into seconds — the
+# difference between contributors using this and ignoring it.
+
+services:
+  dev:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dev
+      args:
+        USER_UID: ${VYNAX_UID:-1000}
+        USER_GID: ${VYNAX_GID:-1000}
+    image: vynax-dev:local
+    volumes:
+      - ..:/workspace
+      - vynax-ccache:/ccache
+    working_dir: /workspace
+    # The build tree is kept out of the host tree so a container build and a
+    # host build cannot fight over the same CMake cache, which records absolute
+    # paths that differ between the two.
+    environment:
+      BUILD_DIR: build/cmake-docker
+    init: true
+    stdin_open: true
+    tty: true
+    command: bash
+
+volumes:
+  vynax-ccache:
