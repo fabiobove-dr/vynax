@@ -37,3 +37,14 @@ plotly==5.24.1
 numpy==2.2.1
 scipy==1.15.0
 pyyaml==6.0.2
+
+# Chemistry, for pose RMSD (#22). RDKit is BSD-3-Clause -- permissive, and a
+# benchmark-only Python dependency: it is never linked into the engine, so it
+# does not touch Vynax's own licensing.
+#
+# It is here rather than hand-rolled because symmetry-corrected RMSD needs
+# graph automorphism over the ligand, and getting that wrong makes a correct
+# pose look wrong whenever the ligand has a symmetric group -- which is most
+# of the time. See benchmarks/scientific/rmsd.py for which RDKit function is
+# used, and the one that must never be.
+rdkit==2026.9.3

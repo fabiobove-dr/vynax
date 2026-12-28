@@ -174,13 +174,16 @@ coverage: ## Measure test coverage (never benchmark a coverage build)
 ##@ Benchmarks
 
 .PHONY: benchmark benchmark-quick benchmark-full benchmark-vina benchmark-ad4 \
-        benchmark-compare benchmark-performance benchmark-accuracy \
+        benchmark-compare benchmark-performance benchmark-accuracy benchmark-metrics \
         benchmark-reproducibility
 benchmark: ## Default benchmark suite
-	$(call pending,benchmark,M2 — issue #19)
+	$(call pending,benchmark,M2 — the report layer, issue #26)
 benchmark-smoke: ## Exercise the benchmark runner end to end (not a benchmark)
 	@python3 benchmarks/runner/cli.py run \
 		--config benchmarks/configurations/smoke.yaml --engine vynax
+
+benchmark-metrics: ## Check the metric layer against its conformance tests
+	@python3 -m pytest benchmarks/tests/test_rmsd.py benchmarks/tests/test_metrics.py -q
 
 benchmark-datasets: ## Registered datasets, their licences and their state
 	@python3 benchmarks/runner/cli.py dataset list
@@ -194,9 +197,9 @@ benchmark-engines: ## List the engines the runner can drive
 benchmark-quick: ## Fast benchmark, PR-sized
 	$(call pending,benchmark-quick,M2 — the dataset registry, issue #21)
 benchmark-full: ## Release-grade benchmark, dedicated runner only
-	$(call pending,benchmark-full,M2 — issue #19)
+	$(call pending,benchmark-full,M2 — the report layer, issue #26)
 benchmark-vina: ## Benchmark upstream AutoDock Vina 1.2.7
-	$(call pending,benchmark-vina,M2 — issue #19)
+	$(call pending,benchmark-vina,M2 — a fetchable dataset, issue #21)
 benchmark-ad4: ## Benchmark AutoDock4
 	$(call pending,benchmark-ad4,M2 — issue #20)
 benchmark-compare: ## Compare engines
@@ -204,7 +207,7 @@ benchmark-compare: ## Compare engines
 benchmark-performance: ## Timing, memory and scaling
 	$(call pending,benchmark-performance,M2 — issue #24)
 benchmark-accuracy: ## Pose accuracy and physical validity
-	$(call pending,benchmark-accuracy,M2 — issues #22 and #23)
+	$(call pending,benchmark-accuracy,M2 — a fetchable dataset, issue #21)
 benchmark-reproducibility: ## Determinism and seed variability
 	$(call pending,benchmark-reproducibility,M3 — issue #16)
 

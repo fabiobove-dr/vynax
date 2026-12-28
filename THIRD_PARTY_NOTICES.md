@@ -108,6 +108,26 @@ If you believe something here is wrong, incomplete, or that Vynax is
 distributing something it should not, open an issue with the `license` label,
 or follow `SECURITY.md` if you would rather report privately.
 
+## Benchmark analysis dependencies
+
+Python packages used by the benchmark framework and development tooling. None
+is linked into the `vina` binary, so none affects Vynax's own licensing; they
+are recorded because AGENTS.md section 8 requires a licence review for every
+dependency. Versions are pinned in `requirements-dev.txt`.
+
+| Package | Licence | Used for |
+|---|---|---|
+| RDKit | BSD-3-Clause | Symmetry-corrected pose RMSD |
+| NumPy | BSD-3-Clause | Numerics, bootstrap resampling |
+| SciPy | BSD-3-Clause | Rank correlations, Wilson intervals |
+| Polars | MIT | Benchmark result analysis |
+| Plotly | MIT | Benchmark reports |
+| PyYAML | MIT | Configurations and the dataset registry |
+
+All permissive. RDKit is BSD-3-Clause rather than the GPL tooling it is
+sometimes confused with; Open Babel, which is GPL, is invoked as a separate
+executable and never imported.
+
 ## Benchmark datasets
 
 **Vynax redistributes no dataset.** Each is fetched by the benchmark runner
