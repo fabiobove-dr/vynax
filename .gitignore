@@ -26,3 +26,5 @@ __pycache__/
 *.pyc
 .ruff_cache/
 .pytest_cache/
+build/cmake-test/
+build/cmake-san-*/

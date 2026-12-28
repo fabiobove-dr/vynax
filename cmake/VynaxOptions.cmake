@@ -38,6 +38,10 @@ option(VYNAX_LTO
     "Link-time optimisation. Verify output is unchanged before trusting it (#33)."
     OFF)
 
+# Tests are off by default so an ordinary build neither needs the network for
+# FetchContent nor pays for compiling them. `make test-unit` turns them on.
+option(VYNAX_BUILD_TESTS "Build the test suites" OFF)
+
 option(VYNAX_COVERAGE "Instrument for coverage. Do not benchmark a coverage build." OFF)
 
 set(VYNAX_SANITIZER "none" CACHE STRING
