@@ -1,0 +1,183 @@
+# The benchmark dataset registry.
+#
+# Vynax redistributes no dataset. This file records where each one comes from,
+# what its licence permits, and what the archive must hash to. Fetching is a
+# deliberate act with a checksum attached, never a side effect of running a
+# test.
+#
+# ── The honest-checksum rule ──────────────────────────────────────────────────
+#
+# `sha256: null` means NOBODY HAS VERIFIED THIS ARCHIVE YET. It does not mean
+# "any archive will do". `vynax-bench dataset verify` treats a null checksum as
+# a failure, not a pass, and refuses to let a benchmark use the dataset.
+#
+# Recording a checksum requires downloading the archive and hashing it. Writing
+# a plausible-looking hash for one nobody has fetched would be fabricating
+# evidence, which is the precise failure this project exists to prevent. So the
+# nulls stay until someone fetches the archive and runs
+# `vynax-bench dataset record-checksum <name>`.
+#
+# ── Licence review status ─────────────────────────────────────────────────────
+#
+#   permitted           commercial use allowed by an explicit licence
+#   requires_agreement  an agreement must be accepted; terms read, see notes
+#   unreviewed          NOT YET REVIEWED -- fetching requires acknowledgement
+#   prohibited          commercial use not permitted
+#
+# Reviews below were done from public sources on 2026-12-28 and are recorded
+# with their evidence. They are not legal advice, and `requires_agreement`
+# means somebody must read the agreement before a commercial claim rests on it.
+
+schema_version: 1
+
+datasets:
+  # ── P0 ──────────────────────────────────────────────────────────────────────
+
+  posebusters:
+    title: PoseBusters Benchmark set
+    purpose: Pose prediction and physical validity
+    citation: >-
+      Buttenschoen, M., Morris, G. M. & Deane, C. M. PoseBusters: AI-based
+      docking methods fail to generate physically valid poses or generalise to
+      novel sequences. Chem. Sci. 15, 3130-3139 (2024).
+    doi: 10.1039/D3SC04185A
+    source:
+      kind: direct
+      url: https://zenodo.org/records/8278563
+      archive: posebusters_benchmark_set.tar.gz
+    version: "Zenodo record 8278563"
+    sha256: null
+    licence: CC-BY-4.0
+    commercial_use: permitted
+    licence_reviewed: "2026-12-28"
+    licence_evidence: >-
+      The Zenodo record is marked CC BY 4.0, which permits commercial use with
+      attribution. Note that a GitHub repository called PoseBusters-Benchmark
+      (degrado-lab) is MIT but holds a DIFFERENT structure-prediction dataset;
+      its licence does not apply here. Check the licence shown on Zenodo on the
+      day of download -- a record's licence can change.
+    split: validation
+    notes: >-
+      428 cases; the journal paper's results use a 308-structure subset. Which
+      of the two a report used must be stated, because they are not comparable.
+
+  astex-diverse:
+    title: Astex Diverse Set
+    purpose: Pose prediction (redocking)
+    citation: >-
+      Hartshorn, M. J. et al. Diverse, high-quality test set for the validation
+      of protein-ligand docking performance. J. Med. Chem. 50, 726-741 (2007).
+    doi: 10.1021/jm061277y
+    source:
+      kind: agreement_required
+      url: https://www.ccdc.cam.ac.uk/
+      instructions: >-
+        Distributed by the CCDC under its own test-set download agreement.
+        Accept the agreement on the CCDC site and place the archive at the
+        path this registry expects. Vynax does not host a copy and will not
+        scrape one.
+    version: "CCDC distribution"
+    sha256: null
+    licence: CCDC test set agreement
+    commercial_use: requires_agreement
+    licence_reviewed: "2026-12-28"
+    licence_evidence: >-
+      The 2007 paper states the set would be made freely available to the
+      research community via the CCDC site. A current third-party index
+      (ProteinIQ) states the prepared files are distributed under the CCDC's
+      own download agreement and that it therefore does not host them. The
+      agreement's exact terms were NOT read -- `requires_agreement` means
+      somebody must read it before any commercial claim rests on this dataset.
+    split: development
+    notes: >-
+      85 complexes. Preprocessed copies exist on Zenodo via other projects;
+      those carry their own licences and are not interchangeable with the
+      CCDC distribution for provenance purposes.
+
+  casf-2016:
+    title: CASF-2016
+    purpose: Scoring, ranking, docking and screening power
+    citation: >-
+      Su, M. et al. Comparative assessment of scoring functions: the CASF-2016
+      update. J. Chem. Inf. Model. 59, 895-913 (2019).
+    doi: 10.1021/acs.jcim.8b00545
+    source:
+      kind: registration_required
+      url: http://www.pdbbind-cn.org/
+      instructions: >-
+        Register on PDBbind-CN and accept its licence agreement, then download
+        the CASF-2016 package. Registration is free to academic and industrial
+        users. Vynax records how to obtain it, never a scraped copy.
+    version: "CASF-2016"
+    sha256: null
+    licence: PDBbind-CN licence agreement
+    commercial_use: requires_agreement
+    licence_reviewed: "2026-12-28"
+    licence_evidence: >-
+      The CASF-2016 paper describes CASF as an open-access benchmark. PDBbind-CN
+      requires registration under a licence agreement, free to academic and
+      industrial users, and does not explicitly restrict commercial use. A 2026
+      reproducibility audit states the structures are NOT licensed for
+      redistribution by third parties, which is why only retrieval instructions
+      appear here. The agreement itself was not read.
+    split: holdout
+    notes: >-
+      285 complexes. Assigned to holdout: it is the set the field reports on,
+      so using it during development would destroy its value as evidence.
+
+  # ── P1, registered but not reviewed ─────────────────────────────────────────
+  # Listed so that nobody has to rediscover what exists. `unreviewed` means
+  # fetching requires an explicit acknowledgement, because a dataset whose
+  # licence nobody has read is a liability rather than an asset.
+
+  pdbbind:
+    title: PDBbind
+    purpose: Binding affinity
+    citation: "Wang, R. et al. J. Med. Chem. 47, 2977-2980 (2004)."
+    source:
+      kind: registration_required
+      url: http://www.pdbbind-cn.org/
+      instructions: Register and accept the PDBbind-CN licence agreement.
+    version: null
+    sha256: null
+    licence: PDBbind-CN licence agreement
+    commercial_use: unreviewed
+    licence_reviewed: null
+    split: development
+    notes: Overlaps CASF-2016, which is drawn from it. See the leakage warning below.
+
+  dud-e:
+    title: DUD-E
+    purpose: Virtual screening enrichment
+    citation: "Mysinger, M. M. et al. J. Med. Chem. 55, 6582-6594 (2012)."
+    source:
+      kind: direct
+      url: https://dude.docking.org/
+      archive: null
+    version: null
+    sha256: null
+    licence: null
+    commercial_use: unreviewed
+    licence_reviewed: null
+    split: development
+    notes: >-
+      Known decoy bias: decoys are property-matched but topologically distinct,
+      which inflates enrichment. Any report using it must say so. Recorded here
+      rather than omitted, because a reader will ask why it is missing.
+
+# ── Cross-dataset overlap ─────────────────────────────────────────────────────
+#
+# Freezing splits within a dataset is not enough. Different archives contain
+# the same structures under different identifiers, so a complex can sit in
+# development in one dataset and holdout in another. Auditing that is #63.
+#
+# Known overlaps, recorded now so they are not discovered after a result:
+known_overlaps:
+  - between: [casf-2016, pdbbind]
+    reason: CASF-2016 is drawn from PDBbind. The overlap is near-total by construction.
+    status: blocking
+  - between: [posebusters, astex-diverse]
+    reason: >-
+      Both are curated from the PDB and the PoseBusters authors distribute an
+      Astex copy alongside theirs. Individual complexes may appear in both.
+    status: unaudited

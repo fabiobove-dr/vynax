@@ -182,6 +182,12 @@ benchmark-smoke: ## Exercise the benchmark runner end to end (not a benchmark)
 	@python3 benchmarks/runner/cli.py run \
 		--config benchmarks/configurations/smoke.yaml --engine vynax
 
+benchmark-datasets: ## Registered datasets, their licences and their state
+	@python3 benchmarks/runner/cli.py dataset list
+
+benchmark-verify: ## Verify fetched datasets against the registry
+	@python3 benchmarks/runner/cli.py dataset verify --all
+
 benchmark-engines: ## List the engines the runner can drive
 	@python3 benchmarks/runner/cli.py engines
 

@@ -34,6 +34,17 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Benchmark dataset registry (`benchmarks/datasets/`), recording source,
+  version, checksum, licence, commercial-use status and split assignment for
+  each dataset, with fetch and verification tooling. **Vynax redistributes no
+  dataset**: those behind a registration or an agreement are recorded with
+  retrieval instructions, and the fetcher refuses to scrape around one. An
+  archive with no recorded checksum **fails** verification rather than passing,
+  because a result from a file nobody can identify is not reproducible. The
+  holdout split takes an explicit `--i-am-reporting-final-results` to touch.
+  Licence reviews for PoseBusters, Astex and CASF-2016 are recorded with their
+  evidence; PDBbind and DUD-E are marked unreviewed, and fetching an unreviewed
+  dataset requires acknowledging that (#21).
 - Benchmark runner (`benchmarks/`), the first piece of the independent
   benchmark framework. `vynax-bench run --config … --engine …` executes a
   versioned YAML experiment against any docking executable through an adapter,
