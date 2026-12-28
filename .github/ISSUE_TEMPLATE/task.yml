@@ -1,0 +1,125 @@
+name: Task
+description: A self-contained, agent-ready engineering task.
+title: "[task] "
+labels: ["agent-ready"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Fill this in so that someone — or something — with no prior context can
+        finish the work without asking a question. If you cannot write the
+        acceptance criteria as commands, the task is not ready yet.
+
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: In scope, and explicitly out of scope.
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Relevant source files
+    validations:
+      required: true
+
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation considerations
+    validations:
+      required: true
+
+  - type: textarea
+    id: science
+    attributes:
+      label: Scientific considerations
+      description: >-
+        Must output stay bit-identical? Does this touch the RNG, floating-point
+        accumulation order, or thread scheduling? If none apply, say "none".
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation commands
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: benchmark
+    attributes:
+      label: Benchmark requirements
+      description: "\"None\" is a valid answer for work that does not touch src/."
+    validations:
+      required: true
+
+  - type: textarea
+    id: compat
+    attributes:
+      label: Compatibility requirements
+    validations:
+      required: true
+
+  - type: textarea
+    id: docs
+    attributes:
+      label: Documentation requirements
+    validations:
+      required: true
+
+  - type: textarea
+    id: dod
+    attributes:
+      label: Definition of Done
+      value: |
+        - [ ] Builds with GCC and Clang, Debug and Release
+        - [ ] `make test` passes
+        - [ ] `make test-regression` passes bit-exact
+        - [ ] `make lint` and `make format` clean
+        - [ ] `CHANGELOG.md` updated
+        - [ ] Documentation updated
+    validations:
+      required: true

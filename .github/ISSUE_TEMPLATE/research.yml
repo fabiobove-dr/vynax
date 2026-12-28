@@ -1,0 +1,64 @@
+name: Research
+description: An open question whose feasibility is not yet established.
+title: "[research] "
+labels: ["research"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Research issues are closed with an **answer**, not with code. A
+        documented dead end is a successful outcome and should be merged as
+        documentation.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: The thing we do not know, stated as a question with a checkable answer.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Why it matters
+      description: What we would do differently depending on the answer.
+    validations:
+      required: true
+
+  - type: textarea
+    id: prior
+    attributes:
+      label: Prior art
+      description: Literature, other engines, upstream discussions.
+    validations:
+      required: true
+
+  - type: textarea
+    id: approach
+    attributes:
+      label: Proposed approach
+      description: How the question gets answered, and roughly what that costs.
+    validations:
+      required: true
+
+  - type: textarea
+    id: datasets
+    attributes:
+      label: Datasets and splits
+      description: >-
+        Which datasets, which split. Development and validation only —
+        the holdout set is not available to research.
+
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What a conclusive answer looks like
+      description: >-
+        Including the negative case. "We will know this does not work if …"
+      value: |
+        **Feasible if:**
+
+        **Not feasible if:**
+    validations:
+      required: true

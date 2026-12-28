@@ -1,0 +1,94 @@
+name: Scientific change
+description: A change to a model, a parameter, or any number the engine produces.
+title: "[science] "
+labels: ["research", "regression"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        This is the highest-scrutiny category in the project. Read `AGENTS.md`
+        section 7 before filling it in.
+
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What changes physically.
+    validations:
+      required: true
+
+  - type: textarea
+    id: basis
+    attributes:
+      label: Scientific basis
+      description: Literature, derivation, or reasoning. Cite it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behaviour
+      description: What the engine does today, and where it is wrong or incomplete.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: datasets
+    attributes:
+      label: Datasets and splits
+      description: >-
+        Tune on development, select on validation, report on holdout. State
+        which splits this work will touch, before it touches them.
+    validations:
+      required: true
+
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Metrics that must move, and metrics that must not
+      description: >-
+        Naming the metrics that must *not* degrade is what stops a change from
+        trading pose accuracy for ranking without anyone noticing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: legacy
+    attributes:
+      label: Legacy mode
+      description: How the default path stays unchanged. If it cannot, say why.
+      value: |
+        - [ ] Opt-in only; default behaviour is bit-identical
+        - [ ] Changes the default — justification:
+    validations:
+      required: true
+
+  - type: textarea
+    id: cost
+    attributes:
+      label: Expected computational cost
+      description: What this does to runtime and memory.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] Improvement demonstrated with 95% confidence intervals
+        - [ ] Paired analysis on identical complexes
+        - [ ] Failure counts reported, not dropped
+        - [ ] Legacy mode verified unchanged
+        - [ ] `UPSTREAM.md` divergence table updated
+        - [ ] Limitations documented
+    validations:
+      required: true

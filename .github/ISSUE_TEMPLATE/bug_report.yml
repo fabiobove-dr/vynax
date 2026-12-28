@@ -1,0 +1,70 @@
+name: Bug report
+description: Something is broken, crashes, or produces a result that looks wrong.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A docking result that is scientifically wrong belongs here, not in the
+        security advisories. A memory-safety bug belongs in
+        [a private advisory](https://github.com/fabiobove-dr/vynax/security/advisories/new).
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you observed, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: >-
+        The exact command line, including `--seed`. Attach the receptor and
+        ligand files if you can share them. Without a seed a docking bug is
+        usually not reproducible.
+      render: shell
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Vynax version
+      description: Output of `vina --version`, or the commit SHA.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: upstream
+    attributes:
+      label: Does AutoDock Vina 1.2.7 do the same thing?
+      description: >-
+        This is the single most useful piece of information in the report. It
+        separates "Vynax is broken" from "docking is hard", and the two need
+        very different fixes.
+      options:
+        - "Yes — upstream behaves the same way"
+        - "No — upstream is correct, Vynax is not"
+        - "Not checked"
+        - "Cannot be checked (feature is Vynax-only)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, compiler and version, Boost version, Python version, CPU, thread count.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or stack trace
+      render: shell

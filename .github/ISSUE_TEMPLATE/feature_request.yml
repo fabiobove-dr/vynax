@@ -1,0 +1,90 @@
+name: Feature request
+description: Propose new functionality with a clear, verifiable outcome.
+title: "[feature] "
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        If it is not yet clear that this is feasible, open a **Research** issue
+        instead. Research becomes implementation once feasibility is shown.
+
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What should exist that does not exist now. One paragraph.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: Who needs this, and what they cannot do today.
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Explicitly, what is in and what is out.
+    validations:
+      required: true
+
+  - type: textarea
+    id: science
+    attributes:
+      label: Scientific considerations
+      description: >-
+        Does this change any number the engine produces? If yes, say so here —
+        it determines whether this is a `feature/` or a `science/` pull request.
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable statements, not aspirations.
+      value: |
+        - [ ] 
+        - [ ] 
+    validations:
+      required: true
+
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation commands
+      description: The commands a reviewer runs to confirm this is done.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: compat
+    attributes:
+      label: Compatibility requirements
+      description: >-
+        Legacy mode is the default. State what must remain unchanged for a user
+        who upgrades without changing their command line.
+      value: |
+        - [ ] Default behaviour unchanged
+        - [ ] Legacy CLI compatibility tests pass
+        - [ ] Python API compatibility tests pass

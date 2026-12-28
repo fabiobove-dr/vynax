@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to Vynax are documented here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+with a version line **independent of AutoDock Vina's**.
+
+Changes that affect numerical output are marked **🔬 scientific** and are also
+recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
+
+## [Unreleased]
+
+### Added
+
+- Public fork of [AutoDock Vina](https://github.com/forlilab/AutoDock-Vina)
+  `v1.2.7` (`8eb4040`), with full upstream history preserved.
+- Governance and compliance: `NOTICE`, `AUTHORS.md`, `CITATION.cff`,
+  `THIRD_PARTY_NOTICES.md`, `UPSTREAM.md`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `ROADMAP.md`, `CHANGELOG.md`.
+- `AGENTS.md` — build, test, benchmark and licensing rules written for AI
+  coding agents and new contributors alike.
+- Issue templates, pull request template and Dependabot configuration.
+
+### Changed
+
+- `README.md` replaced with the Vynax README. Upstream's description and both
+  required citations are preserved; see `UPSTREAM.md`.
+- Repository default branch is `main`, frozen at the `v1.2.7` baseline.
+  `develop` is the integration branch and starts from the same commit.
+
+### Scientific
+
+- **None.** The engine is byte-for-byte AutoDock Vina 1.2.7. This is
+  deliberate: the baseline is frozen until the benchmark framework (M2) and the
+  baseline report (M3) exist, so that every later change can be measured
+  against something public and immutable.
+
+[Unreleased]: https://github.com/fabiobove-dr/vynax/commits/develop

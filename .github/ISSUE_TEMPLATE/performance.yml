@@ -1,0 +1,71 @@
+name: Performance
+description: An optimisation opportunity, with a profile behind it.
+title: "[perf] "
+labels: ["performance", "cpu"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Optimisation must not change output. If the change cannot be made
+        bit-identical, it is a `science/` change and needs scientific evidence.
+
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: What gets faster or smaller, and by roughly how much.
+    validations:
+      required: true
+
+  - type: textarea
+    id: profile
+    attributes:
+      label: Profile
+      description: >-
+        The measurement that identified this. perf, Valgrind, or benchmark
+        output. **Do not optimise without a profile** — "obviously faster" is
+        how cache behaviour gets worse.
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Relevant source files
+    validations:
+      required: true
+
+  - type: dropdown
+    id: identical
+    attributes:
+      label: Can this be made bit-identical to the baseline?
+      options:
+        - "Yes — output unchanged"
+        - "No — must be gated behind an opt-in flag"
+        - "Unknown — needs investigation first"
+    validations:
+      required: true
+
+  - type: textarea
+    id: benchmark
+    attributes:
+      label: Benchmark requirements
+      value: |
+        - [ ] Hardware, OS, compiler and flags recorded
+        - [ ] Fixed seeds, repeated runs
+        - [ ] 95% confidence intervals
+        - [ ] Paired analysis on identical complexes
+        - [ ] Timings separated: preparation / maps / docking / rescoring / I/O
+        - [ ] `make test-regression` passes bit-exact
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] 
+    validations:
+      required: true
