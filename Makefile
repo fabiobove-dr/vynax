@@ -89,8 +89,10 @@ test-unit: ## Unit tests (GoogleTest)
 	@ctest --test-dir "$(BUILD_DIR)" --output-on-failure -L unit
 
 .PHONY: test-integration
-test-integration: ## End-to-end workflow tests
-	$(call pending,test-integration,M1 — issue #17)
+test-integration: build ## End-to-end workflow tests
+	@VYNAX_VINA="$(CURDIR)/$(BUILD_DIR)/vina" \
+	 VYNAX_VINA_SPLIT="$(CURDIR)/$(BUILD_DIR)/vina_split" \
+	 python3 -m pytest tests/integration -v $(PYTEST_ARGS)
 
 .PHONY: test-regression
 test-regression: ## Numerical regression against the frozen baseline
