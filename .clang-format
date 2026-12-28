@@ -1,0 +1,43 @@
+# Vynax C++ formatting.
+#
+# Derived from the inherited AutoDock Vina style by measurement, not taste:
+# several candidate configurations were run over the whole tree and this one
+# produced the smallest diff. It is still a large diff — roughly 65% of lines —
+# because a 2010 codebase was never formatted by a tool. That is why formatting
+# is enforced on *changed lines only*, through `git clang-format`, rather than
+# by reformatting the tree. See scripts/format.sh and #12.
+#
+# A wholesale reformat, if it ever happens, is its own commit touching nothing
+# else, recorded in .git-blame-ignore-revs.
+
+BasedOnStyle: LLVM
+
+# Upstream indents with tabs and does not wrap to a column limit. Imposing
+# either would churn every file for no benefit.
+UseTab: ForIndentation
+TabWidth: 4
+IndentWidth: 4
+ColumnLimit: 0
+
+BreakBeforeBraces: Attach
+PointerAlignment: Left
+ReferenceAlignment: Left
+
+# The inherited code puts short bodies on one line throughout; VINA_FOR macro
+# bodies in particular.
+AllowShortBlocksOnASingleLine: Always
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortFunctionsOnASingleLine: All
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+
+# Include order is load-bearing in places here, and reordering it is a
+# behaviour risk disguised as a formatting change.
+SortIncludes: Never
+IndentPPDirectives: None
+
+MaxEmptyLinesToKeep: 3
+KeepEmptyLinesAtTheStartOfBlocks: true
+AlignTrailingComments: false
+AlignConsecutiveAssignments: None
+SpacesBeforeTrailingComments: 1

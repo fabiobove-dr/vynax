@@ -157,9 +157,11 @@ make test-integration
 make test-regression    # numerical regression against the baseline
 make test-scientific    # pose accuracy, validity, ranking
 
-make format             # clang-format, ruff format
-make lint               # clang-tidy, cppcheck, ruff
-make sanitize           # ASan, UBSan, TSan
+make format             # clang-format on CHANGED LINES, ruff on Vynax Python
+make format-all         # reformat the whole C++ tree -- its own commit, never mixed in
+make lint               # formatting + clang-tidy + cppcheck, against the baseline
+make lint-baseline      # re-record the accepted findings
+make sanitize           # ASan+UBSan and TSan
 make coverage
 
 make benchmark-quick    # fast signal, PR-sized
@@ -187,9 +189,16 @@ succeeding silently.
 
 - C++11 today. Do not introduce C++14/17/20 constructs until the standard is
   raised project-wide — the build will fail and CI will catch it, but slowly.
-- Follow the surrounding code's style. `make format` (clang-format) is the
-  arbiter; do not reformat files you did not otherwise change, because a
-  whitespace-only diff hides the real one.
+- Follow the surrounding code's style. `make format` is the arbiter, and it
+  formats **changed lines only** (`git clang-format`). The inherited sources
+  have never been machine-formatted; reformatting them would produce a
+  ~7000-line diff, destroy `git blame` and make every upstream merge harder.
+  Never reformat a file you did not otherwise change.
+- Static analysis runs against a **baseline** of findings that already existed
+  in the inherited code. `make lint` fails on what you add, not on 15 years of
+  history. Every baselined finding has a recorded verdict in
+  `.lint-baseline-notes.md`; if you fix one, run `make lint-baseline` and say
+  so in the pull request.
 - Boost is already a dependency: `system`, `thread`, `serialization`,
   `filesystem`, `program_options`. Prefer it or the standard library over a new
   dependency. A new third-party dependency needs its own issue, a licence

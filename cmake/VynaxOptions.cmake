@@ -18,7 +18,9 @@ set(CMAKE_CXX_STANDARD 11 CACHE STRING "C++ standard")
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "Emit compile_commands.json")
+# FORCE is needed: CMake pre-declares this cache entry empty, so a plain
+# `set(... CACHE ...)` is a no-op and clang-tidy silently gets no database.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "Emit compile_commands.json" FORCE)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(VYNAX_STATIC

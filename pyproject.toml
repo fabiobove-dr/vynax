@@ -1,0 +1,64 @@
+# Vynax Python tooling.
+#
+# This file configures lint and format for Vynax's *own* Python: scripts,
+# benchmarks and tests. Python inherited from AutoDock Vina — the bindings,
+# the Sphinx config, the AutoDock helper scripts under example/ — is excluded.
+# Those are upstream files; reformatting them would create a large diff in
+# files Vynax has no reason to touch, and would make every future upstream
+# merge harder for nothing.
+
+[project]
+name = "vynax-tools"
+version = "0.1.0"
+description = "Developer and benchmark tooling for Vynax"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = [
+    "build/python",        # upstream Python bindings
+    "docs",                # upstream Sphinx configuration
+    "example",             # upstream AutoDock helper scripts
+    "build/cmake*",
+]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",      # pycodestyle
+    "F",           # pyflakes
+    "I",           # import sorting
+    "B",           # bugbear
+    "UP",          # pyupgrade
+    "SIM",         # simplify
+    "RUF",         # ruff-specific
+    "NPY",         # numpy correctness
+    "PTH",         # pathlib over os.path
+    "RET",         # return simplification
+    "C4",          # comprehensions
+]
+ignore = [
+    "E501",        # line length: the formatter owns this
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B011"]            # assert False is fine in a test
+"benchmarks/**" = ["T201"]       # benchmark tooling prints
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "slow: takes more than a few seconds",
+    "requires_engine: needs a built vina binary",
+    "requires_dataset: needs a benchmark dataset fetched",
+]
+# Tests must not reach the network. Datasets are fetched by the benchmark
+# runner, deliberately and with checksums, never as a side effect of a test.
+filterwarnings = ["error::DeprecationWarning"]

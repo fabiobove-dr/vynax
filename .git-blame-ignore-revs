@@ -1,0 +1,13 @@
+# Revisions to skip when running `git blame`.
+#
+# Enable this file once, locally:
+#
+#     git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# Only wholesale mechanical changes belong here — a repository-wide reformat,
+# a mass rename — and only when that commit touches nothing else. A commit that
+# mixes a reformat with a real change cannot be ignored without hiding the real
+# change, which is why CONTRIBUTING.md asks for them separately.
+#
+# Empty for now: Vynax has deliberately not reformatted the inherited codebase.
+# Formatting is enforced on changed lines only. See .clang-format.

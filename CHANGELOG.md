@@ -26,6 +26,13 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   and smoke-testing the development image (#10).
 - `scripts/compare-engines.sh` and `scripts/check-determinism.sh`, with
   `make check-parity` and `make check-determinism`.
+- `sanitizers.yml` (ASan+UBSan, TSan) and `static-analysis.yml`
+  (clang-tidy, cppcheck, formatting), both against a reviewed baseline of
+  pre-existing findings (#11).
+- `.clang-format`, `.clang-tidy`, `pyproject.toml` with Ruff, pinned
+  `requirements-dev.txt`, optional pre-commit, `.git-blame-ignore-revs` (#12).
+  C++ formatting is enforced on changed lines only; the inherited sources are
+  deliberately not reformatted.
 - `Known limitations` section in `README.md`, recording confirmed findings
   about the inherited engine.
 - Public fork of [AutoDock Vina](https://github.com/forlilab/AutoDock-Vina)
@@ -62,6 +69,12 @@ still byte-for-byte AutoDock Vina 1.2.7.
   Reproduced: three runs at `--seed 42` produce three different conformers,
   and the log reports the substituted seed as though it were the requested one.
   Ordinary docking is unaffected (#57).
+- ASan and UBSan report nothing on a full docking run of 1IEP. The engine's
+  pre-existing static-analysis findings are nine in total, each with a
+  recorded verdict in `.lint-baseline-notes.md`; the one that matters is
+  `atoi`/`atof` parsing of AutoDock map files, which returns 0 on a malformed
+  field rather than signalling, so a corrupt map is read as a zero grid
+  spacing instead of being rejected.
 - Verified, by contrast: ordinary docking at a fixed seed is bit-identical
   across repeated runs and across 1, 2, 4 and 8 threads. This is the
   precondition the M3 regression suite depends on.

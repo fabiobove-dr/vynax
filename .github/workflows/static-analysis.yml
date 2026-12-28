@@ -1,0 +1,43 @@
+name: static-analysis
+
+# Formatting, clang-tidy and cppcheck.
+#
+# Pre-existing findings in the inherited codebase are baselined, so this gate
+# fails on what a pull request *adds* rather than on 15 years of accumulated
+# history. A gate that is permanently red is a gate nobody reads.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: static-analysis-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    name: clang-tidy, cppcheck and formatting
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git clang-format needs the merge base
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build libboost-all-dev \
+            clang-tidy clang-format cppcheck
+          pipx install ruff==0.14.2 || pip install ruff==0.14.2
+
+      - name: Configure
+        run: make configure   # produces compile_commands.json for clang-tidy
+
+      - name: Lint
+        run: bash scripts/lint.sh --build-dir build/cmake
