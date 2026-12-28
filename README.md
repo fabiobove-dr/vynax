@@ -72,7 +72,7 @@ it.
 | Hydrated docking protocol | ✅ Inherited, unvalidated | M6 |
 | External AutoDock map I/O | ✅ Inherited, unmodified | — |
 | Python bindings | ✅ Inherited, unmodified | — |
-| CMake + Ninja build | 🚧 In progress | M1 |
+| CMake + Ninja build | ✅ Available | M1 |
 | Reproducible dev container | 🚧 In progress | M1 |
 | Independent benchmark framework | 📋 Planned | M2 |
 | Public baseline report | 📋 Planned | M3 |
@@ -88,15 +88,21 @@ it.
 
 ## Quick start
 
-> Vynax currently builds exactly like AutoDock Vina 1.2.7. The unified
-> `make` interface described in [`AGENTS.md`](AGENTS.md) lands in M1.
-
 ```bash
 git clone https://github.com/fabiobove-dr/vynax.git
-cd vynax/build/linux/release
-make -j"$(nproc)"
-./vina --help
+cd vynax
+make setup     # install dependencies for your platform (asks first)
+make doctor    # check the toolchain
+make build     # configure and build, Release
+make smoke     # dock a known complex and check the answer is sane
 ```
+
+`make help` lists every target. Targets belonging to a milestone that has not
+landed fail with a message saying which one, rather than failing obscurely.
+
+The upstream makefiles under `build/linux/`, `build/mac/` and `build/windows/`
+still work and are kept until CI has run on CMake for a while. Both produce
+bit-identical results; see [#7](https://github.com/fabiobove-dr/vynax/issues/7).
 
 Docking a ligand, unchanged from Vina:
 
@@ -128,7 +134,8 @@ v.write_poses("docked.pdbqt", n_poses=5, overwrite=True)
 | | |
 |---|---|
 | OS | Linux (primary). macOS best-effort. Windows unsupported. |
-| Compiler | GCC 11+ or Clang 14+ |
+| Compiler | GCC 11+ or Clang 14+ (C++11) |
+| CMake | 3.20+, with Ninja recommended |
 | Boost | 1.74+ — `system`, `thread`, `serialization`, `filesystem`, `program_options` |
 | Python | 3.10+ (bindings and tooling) |
 | SWIG | 4.0+ (bindings only) |
@@ -138,8 +145,17 @@ v.write_poses("docked.pdbqt", n_poses=5, overwrite=True)
 sudo apt install build-essential libboost-all-dev swig python3-dev
 ```
 
-Set `BOOST_INCLUDE` and `BASE` in `build/linux/release/Makefile` if Boost is
-not in a standard location.
+`make doctor` reports what is present and what is missing. If Boost is not in
+a standard location, point CMake at it:
+
+```bash
+make build CMAKE_ARGS="-DBOOST_ROOT=/path/to/boost"
+```
+
+Useful build variables: `BUILD_TYPE` (Release, Debug, RelWithDebInfo),
+`BUILD_DIR`, `GENERATOR`, `JOBS`. Sanitizer and coverage builds are configured
+through `CMAKE_ARGS`, for example
+`CMAKE_ARGS="-DVYNAX_SANITIZER=address+undefined"`.
 
 ## Compatibility
 
