@@ -45,19 +45,22 @@ them, split it into two pull requests and say why.
 ## 3. Repository layout
 
 ```
+CMakeLists.txt  The build
+Makefile        Command surface; a dispatcher, not build logic
+cmake/          CMake modules: options, compiler flags, guard rails
+scripts/        doctor, setup, smoke
 src/lib/        Engine: scoring, search, model, I/O.          ← the core
 src/main/       vina CLI entry point
 src/split/      vina_split utility
-build/          Upstream makefiles (linux/mac/windows, debug/release)
+build/          Upstream makefiles, kept until CMake is trusted
 build/python/   Python bindings (SWIG) and packaging
+build/cmake/    CMake build tree (generated, ignored)
 docs/           Sphinx documentation (upstream)
 example/        Example receptor/ligand inputs
 data/           Scoring function parameter data
 tests/          Test suites                                    ← being built, M1/M3
 benchmarks/     Independent benchmark framework                ← being built, M2
-cmake/          CMake modules                                  ← being built, M1
 docker/         Development and CI containers                  ← being built, M1
-scripts/        Developer scripts                              ← being built, M1
 ```
 
 Key files in `src/lib/`, in rough order of how often they matter:
@@ -78,34 +81,52 @@ Key files in `src/lib/`, in rough order of how often they matter:
 
 ## 4. Build and run
 
-Until M1 lands, build exactly as upstream does:
+The build is CMake + Ninja, driven through a top-level `Makefile`. It is C++11
+(`-std=c++11`) and will migrate to C++20 progressively; **do not assume a newer
+standard is available** — CI will reject it.
 
 ```bash
-# Dependencies (Debian/Ubuntu)
-sudo apt install build-essential libboost-all-dev swig python3-dev
-
-# Release build
-cd build/linux/release
-make -j"$(nproc)"
-./vina --help
-
-# Debug build
-cd build/linux/debug
-make -j"$(nproc)"
+make setup      # install dependencies (asks before touching your system)
+make doctor     # check the toolchain; exits non-zero if something required is missing
+make build      # configure and build, Release, into build/cmake/
+make smoke      # dock a known complex and check the answer is sane
 ```
 
-`BASE` and `BOOST_INCLUDE` at the top of each `Makefile` point at the Boost
-installation. The build is C++11 (`-std=c++11`) and will migrate to C++20
-progressively; do not assume a newer standard is available.
+Behind `make build` is just:
 
-Python bindings:
+```bash
+cmake -S . -B build/cmake -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/cmake --parallel "$(nproc)"
+```
+
+Useful variables: `BUILD_TYPE`, `BUILD_DIR`, `GENERATOR`, `JOBS`, `CMAKE_ARGS`.
+
+CMake options, all defaulting to the configuration that reproduces upstream's
+numerical output:
+
+| Option | Default | Notes |
+|---|---|---|
+| `VYNAX_STATIC` | `OFF` | Reproduces upstream's `-static` release link |
+| `VYNAX_SANITIZER` | `none` | `address`, `undefined`, `address+undefined`, `thread`, `memory` |
+| `VYNAX_LTO` | `OFF` | Verify output is unchanged before trusting it |
+| `VYNAX_COVERAGE` | `OFF` | Never benchmark a coverage build |
+| `VYNAX_WARNINGS` | `OFF` | Inherited code is noisy; on by default would bury real findings |
+
+`-ffast-math`, `-Ofast` and friends are **rejected at configure time**. They
+reassociate floating-point arithmetic and silently change docking results.
+
+The upstream makefiles under `build/linux/`, `build/mac/` and `build/windows/`
+still work and produce bit-identical binaries. They are kept until CI has run
+on CMake long enough to trust it, then removed.
+
+Python bindings (unchanged from upstream for now):
 
 ```bash
 cd build/python
 python setup.py build install
 ```
 
-From M1 the unified entry point is the one to use:
+The full command surface:
 
 ```bash
 make setup      # dependencies and environment
@@ -142,8 +163,10 @@ make docs
 make report
 ```
 
-If a target does not exist yet, it belongs to a milestone that has not landed.
-Check `ROADMAP.md` rather than inventing it.
+Every one of these targets exists. The ones whose milestone has not landed
+fail with a message naming that milestone and its issue, so `make test-unit`
+tells you it is waiting on #13 rather than failing obscurely or, worse,
+succeeding silently.
 
 ## 5. C++ conventions
 

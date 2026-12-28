@@ -15,3 +15,6 @@ build/mac/*/vina_split
 /build/CMakeCache.txt
 /build/CMakeFiles/
 /site/
+build/cmake/
+build/cmake-*/
+compile_commands.json
