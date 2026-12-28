@@ -20,6 +20,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "benchmarks"))
 
+from datasets import registry as dataset_registry  # noqa: E402
+from datasets.fetch import fetch as fetch_dataset  # noqa: E402
 from engines.registry import build  # noqa: E402
 
 from runner.config import Experiment  # noqa: E402
@@ -135,6 +137,129 @@ def cmd_summary(args: argparse.Namespace) -> int:
     return 0
 
 
+# ── datasets ──────────────────────────────────────────────────────────────────
+
+
+def cmd_dataset_list(args: argparse.Namespace) -> int:
+    datasets = dataset_registry.load()
+    print(f"{'name':16s} {'split':12s} {'commercial use':19s} {'state'}")
+    print("─" * 74)
+    for name, dataset in sorted(datasets.items()):
+        status, _ = dataset.verify()
+        print(
+            f"{name:16s} {dataset.split.value:12s} "
+            f"{dataset.commercial_use.value:19s} {status.value}"
+        )
+
+    print()
+    print("Vynax redistributes no dataset. Several are behind a registration")
+    print("or an agreement; the registry records how to obtain them.")
+
+    overlaps = dataset_registry.known_overlaps()
+    if overlaps:
+        print()
+        print("Known cross-dataset overlaps:")
+        for overlap in overlaps:
+            print(f"  {' + '.join(overlap['between'])}  [{overlap['status']}]")
+            print(f"    {overlap['reason'].strip()}")
+    return 0
+
+
+def cmd_dataset_show(args: argparse.Namespace) -> int:
+    datasets = dataset_registry.load()
+    dataset = datasets.get(args.name)
+    if dataset is None:
+        print(f"no dataset '{args.name}'. Known: {', '.join(sorted(datasets))}", file=sys.stderr)
+        return 2
+
+    status, detail = dataset.verify()
+    print(f"{dataset.title}")
+    print(f"  purpose        {dataset.purpose}")
+    print(f"  citation       {dataset.citation.strip()}")
+    if dataset.doi:
+        print(f"  doi            https://doi.org/{dataset.doi}")
+    print(f"  source         {dataset.source.get('url')} ({dataset.source.get('kind')})")
+    print(f"  version        {dataset.version}")
+    print(f"  split          {dataset.split.value}")
+    print(f"  licence        {dataset.licence}")
+    print(f"  commercial use {dataset.commercial_use.value}")
+    print(f"  reviewed       {dataset.licence_reviewed or 'NOT REVIEWED'}")
+    print(f"  sha256         {dataset.sha256 or 'NOT RECORDED'}")
+    print(f"  state          {status.value}: {detail}")
+    if dataset.licence_evidence:
+        print()
+        print("  licence evidence:")
+        for line in dataset.licence_evidence.strip().split(". "):
+            print(f"    {line.strip()}")
+    if dataset.notes:
+        print()
+        print(f"  notes: {dataset.notes.strip()}")
+    return 0
+
+
+def cmd_dataset_verify(args: argparse.Namespace) -> int:
+    datasets = dataset_registry.load()
+    chosen = datasets if args.all else {args.name: datasets[args.name]}
+
+    failed = 0
+    for name, dataset in sorted(chosen.items()):
+        status, detail = dataset.verify()
+        if status is dataset_registry.VerifyStatus.OK:
+            print(f"  ok       {name}  {detail[:16]}")
+        elif status is dataset_registry.VerifyStatus.ABSENT and args.all:
+            # Not fetched is not a failure when checking everything; it is the
+            # normal state of a repository that redistributes nothing.
+            print(f"  absent   {name}")
+        else:
+            print(f"  FAIL     {name}: {detail}")
+            failed += 1
+
+    if failed:
+        print()
+        print(f"{failed} dataset(s) cannot be used. An unverified dataset fails:")
+        print("a result from an archive nobody can identify is not reproducible.")
+        return 1
+    return 0
+
+
+def cmd_dataset_fetch(args: argparse.Namespace) -> int:
+    datasets = dataset_registry.load()
+    dataset = datasets.get(args.name)
+    if dataset is None:
+        print(f"no dataset '{args.name}'. Known: {', '.join(sorted(datasets))}", file=sys.stderr)
+        return 2
+    fetch_dataset(dataset, acknowledge_unreviewed=args.acknowledge_unreviewed)
+    return 0
+
+
+def cmd_dataset_record_checksum(args: argparse.Namespace) -> int:
+    """Print the hash of a fetched archive, for a human to paste in.
+
+    Deliberately not written automatically. A checksum that writes itself
+    verifies nothing: the point of recording it is that somebody looked at
+    where the archive came from and vouched for it.
+    """
+    datasets = dataset_registry.load()
+    dataset = datasets.get(args.name)
+    if dataset is None:
+        print(f"no dataset '{args.name}'", file=sys.stderr)
+        return 2
+    if not dataset.archive_path.is_file():
+        print(f"not fetched: {dataset.archive_path}", file=sys.stderr)
+        return 2
+
+    digest = dataset_registry.sha256_of(dataset.archive_path)
+    print(f"{dataset.archive_path}")
+    print(f"  sha256: {digest}")
+    print()
+    print("Paste this into benchmarks/datasets/registry.yaml under")
+    print(f"  datasets.{args.name}.sha256")
+    print("and say in the pull request where the archive came from. It is not")
+    print("written automatically: a checksum that records itself verifies")
+    print("nothing, because nobody vouched for the source.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="vynax-bench",
@@ -161,6 +286,36 @@ def main(argv: list[str] | None = None) -> int:
     summary = sub.add_parser("summary", help="outcome counts for a finished run")
     summary.add_argument("--output", type=Path, required=True)
     summary.set_defaults(func=cmd_summary)
+
+    dataset = sub.add_parser("dataset", help="the benchmark dataset registry")
+    dataset_sub = dataset.add_subparsers(dest="dataset_command", required=True)
+
+    listing = dataset_sub.add_parser("list", help="registered datasets and their state")
+    listing.set_defaults(func=cmd_dataset_list)
+
+    show = dataset_sub.add_parser("show", help="provenance and licence for one dataset")
+    show.add_argument("name")
+    show.set_defaults(func=cmd_dataset_show)
+
+    verify = dataset_sub.add_parser("verify", help="check archives against the registry")
+    verify.add_argument("name", nargs="?")
+    verify.add_argument("--all", action="store_true")
+    verify.set_defaults(func=cmd_dataset_verify)
+
+    fetch_cmd = dataset_sub.add_parser("fetch", help="download a dataset, with its checksum")
+    fetch_cmd.add_argument("name")
+    fetch_cmd.add_argument(
+        "--acknowledge-unreviewed",
+        action="store_true",
+        help="fetch a dataset whose licence nobody has reviewed",
+    )
+    fetch_cmd.set_defaults(func=cmd_dataset_fetch)
+
+    record = dataset_sub.add_parser(
+        "record-checksum", help="hash a fetched archive, for a human to record"
+    )
+    record.add_argument("name")
+    record.set_defaults(func=cmd_dataset_record_checksum)
 
     args = parser.parse_args(argv)
     return args.func(args)

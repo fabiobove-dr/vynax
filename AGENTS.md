@@ -168,6 +168,8 @@ make coverage           # reported, never gated; -O1, never benchmark it
 
 make benchmark-smoke    # exercise the runner end to end (not a benchmark)
 make benchmark-engines  # what the runner can drive, and what is built
+make benchmark-datasets # registered datasets, their licences and their state
+make benchmark-verify   # verify fetched datasets; an unverified one fails
 make benchmark-quick    # fast signal, PR-sized
 make benchmark-full     # release-grade, dedicated runner only
 make benchmark-vina     # upstream reference

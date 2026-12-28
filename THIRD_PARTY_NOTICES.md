@@ -107,3 +107,29 @@ Vynax benchmark results in a commercial context.
 If you believe something here is wrong, incomplete, or that Vynax is
 distributing something it should not, open an issue with the `license` label,
 or follow `SECURITY.md` if you would rather report privately.
+
+## Benchmark datasets
+
+**Vynax redistributes no dataset.** Each is fetched by the benchmark runner
+from its original source, with its checksum recorded.
+
+The machine-readable record — source, version, checksum, licence,
+commercial-use status, split assignment and the evidence behind each licence
+review — is
+[`benchmarks/datasets/registry.yaml`](benchmarks/datasets/registry.yaml), which
+is the source of truth. `make benchmark-datasets` prints it.
+
+| Dataset | Licence | Commercial use | Retrieval |
+|---|---|---|---|
+| PoseBusters Benchmark set | CC-BY-4.0 | Permitted, with attribution | Direct, Zenodo |
+| Astex Diverse Set | CCDC test set agreement | Requires the agreement | Accept the CCDC agreement |
+| CASF-2016 | PDBbind-CN licence agreement | Requires the agreement | Register on PDBbind-CN |
+| PDBbind | PDBbind-CN licence agreement | **Not reviewed** | Register on PDBbind-CN |
+| DUD-E | Not determined | **Not reviewed** | Direct |
+
+`Requires the agreement` means the agreement's terms have **not** been read.
+Somebody must read them before any commercial claim rests on that dataset, and
+the registry says so per entry rather than implying a clearance nobody did.
+
+CASF-2016 is not licensed for redistribution by third parties, which is why
+only retrieval instructions appear here and in the registry.

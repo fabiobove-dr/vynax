@@ -47,3 +47,4 @@ site/
 dist/
 build/release/
 benchmarks/results/
+benchmarks/data/
