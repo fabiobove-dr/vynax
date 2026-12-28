@@ -1,0 +1,58 @@
+name: sanitizers
+
+# ASan + UBSan and TSan.
+#
+# The engine parses untrusted structure files and runs them through a
+# multithreaded search. A memory or threading bug there produces a wrong
+# scientific answer rather than an obvious crash, which is the failure mode
+# this project can least afford.
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: sanitizers-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  sanitize:
+    name: ${{ matrix.sanitizer }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [address+undefined, thread]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang cmake ninja-build libboost-all-dev
+
+      # ubuntu-24.04 defaults vm.mmap_rnd_bits to 32; ThreadSanitizer's shadow
+      # memory layout needs 28 or fewer, and refuses to start otherwise with
+      # "unexpected memory mapping". Not a code problem.
+      - name: Narrow mmap randomisation for the sanitizers
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Run
+        run: bash scripts/sanitize.sh "${{ matrix.sanitizer }}"
+
+      - name: Upload the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanitizer-${{ strategy.job-index }}
+          path: build/cmake-san-*/sanitizer.log
+          if-no-files-found: ignore

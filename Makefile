@@ -133,16 +133,24 @@ docker-toolchain: docker-build ## Print the image's pinned toolchain versions
 ##@ Code quality
 
 .PHONY: format
-format: ## Format C++ and Python in place
-	$(call pending,format,M1 — issue #12)
+format: ## Format changed C++ lines and all Vynax Python
+	@bash scripts/format.sh
+
+.PHONY: format-all
+format-all: ## Reformat the ENTIRE C++ tree — its own commit, never mixed in
+	@bash scripts/format.sh --all
 
 .PHONY: lint
-lint: ## Check formatting and run static analysis
-	$(call pending,lint,M1 — issues #11 and #12)
+lint: build ## Check formatting and run static analysis
+	@bash scripts/lint.sh --build-dir "$(BUILD_DIR)"
+
+.PHONY: lint-baseline
+lint-baseline: build ## Re-record the accepted static-analysis findings
+	@bash scripts/lint.sh --build-dir "$(BUILD_DIR)" --baseline
 
 .PHONY: sanitize
-sanitize: ## Build and test under ASan and UBSan
-	$(call pending,sanitize,M1 — issue #11)
+sanitize: ## Build and exercise under ASan, UBSan and TSan
+	@bash scripts/sanitize.sh $(SANITIZERS)
 
 .PHONY: coverage
 coverage: ## Measure test coverage

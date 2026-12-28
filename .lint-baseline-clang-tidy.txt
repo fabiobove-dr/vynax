@@ -1,0 +1,8 @@
+src/lib/ad4cache.cpp: warning: 'atof' used to convert a string to a floating-point value, but function will not report conversion errors; consider using 'strtod' instead [cert-err34-c]
+src/lib/ad4cache.cpp: warning: 'atoi' used to convert a string to an integer value, but function will not report conversion errors; consider using 'strtol' instead [cert-err34-c]
+src/lib/cache.cpp: warning: 'atof' used to convert a string to a floating-point value, but function will not report conversion errors; consider using 'strtod' instead [cert-err34-c]
+src/lib/cache.cpp: warning: 'atoi' used to convert a string to an integer value, but function will not report conversion errors; consider using 'strtol' instead [cert-err34-c]
+src/lib/parallel.h: warning: an exception may be thrown in function '~parallel_for' which should not throw exceptions [bugprone-exception-escape]
+src/lib/parallel.h: warning: an exception may be thrown in function '~parallel_for<F, Sync>' which should not throw exceptions [bugprone-exception-escape]
+src/lib/parallel.h: warning: an exception may be thrown in function '~parallel_for<type-parameter-0-0, true>' which should not throw exceptions [bugprone-exception-escape]
+src/lib/vina.cpp: warning: performing an implicit widening conversion to type 'unsigned long' of a multiplication performed in type 'int' [bugprone-implicit-widening-of-multiplication-result]
