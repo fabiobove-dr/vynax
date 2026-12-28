@@ -37,6 +37,14 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   coding agents and new contributors alike.
 - Issue templates, pull request template and Dependabot configuration.
 
+### Removed
+
+- `.github/workflows/pypi-build.yml` and `.github/workflows/compile-binaries.yaml`,
+  inherited from upstream. The first publishes to PyPI as the package `vina` on
+  any published release; in a fork, with a token present, that would push
+  Vynax-built wheels to upstream's package. Both are recoverable from the
+  baseline commit; Vynax's own release process is #51.
+
 ### Changed
 
 - `README.md` replaced with the Vynax README. Upstream's description and both
