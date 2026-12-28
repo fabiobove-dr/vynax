@@ -53,9 +53,9 @@ exists to avoid.
 - [x] Issue templates and pull request template
 - [x] Security policy
 - [x] `AGENTS.md`
-- [ ] GitHub labels
-- [ ] Milestones and initial backlog
-- [ ] Branch protection on `main` and `develop`
+- [x] GitHub labels
+- [x] Milestones and initial backlog
+- [x] Branch protection on `main` and `develop`
 
 **Definition of done:** a public repository, correctly attributed, that still
 builds and contains no scientific change whatsoever.

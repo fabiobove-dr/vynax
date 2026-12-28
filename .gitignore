@@ -4,3 +4,14 @@ build/python/vina/autodock_vina_wrap.cpp
 build/python/vina/vina_wrapper.py
 build/python/vina.egg-info/
 build/python/build/
+
+# Built binaries
+build/linux/*/vina
+build/linux/*/vina_split
+build/mac/*/vina
+build/mac/*/vina_split
+
+# CMake / Ninja
+/build/CMakeCache.txt
+/build/CMakeFiles/
+/site/

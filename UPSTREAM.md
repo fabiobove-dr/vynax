@@ -22,6 +22,14 @@ The baseline is **frozen**. `main` and `develop` were both created from
 `8eb4040` with no modifications, so `git diff 8eb4040..HEAD` is always the
 complete, reviewable set of Vynax changes.
 
+Verified at fork time, in `debian:bookworm` with GCC 12.2.0 and Boost 1.74:
+the baseline builds unmodified (`-O3 -DNDEBUG -std=c++11 -static -pthread`),
+reports `AutoDock Vina v1.2.7`, and docks
+`example/python_scripting/1iep_{receptor,ligand}.pdbqt` at
+`--exhaustiveness 8 --seed 42 --cpu 4` to a best pose of −13.22 kcal/mol.
+This is a smoke check, not a baseline measurement; the measured baseline is
+M3's job (#50).
+
 Upstream commits made after `v1.2.7` are deliberately *not* included. They are
 reachable as `upstream/develop` and are integrated only through explicit pull
 requests (see *Upstream integration* below).
