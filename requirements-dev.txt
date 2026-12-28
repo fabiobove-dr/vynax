@@ -17,6 +17,12 @@ pre-commit==4.1.0
 pytest==8.3.4
 pytest-xdist==3.6.1
 
+# Coverage. gcovr is pure Python and reads gcov directly, which avoids needing
+# lcov and genhtml as system packages and keeps the report identical between
+# a host run and a container run.
+gcovr==8.3
+coverage==7.6.10
+
 # Benchmark analysis (M2). Pinned now so the environment is reproducible from
 # the first benchmark run rather than from the first time someone notices.
 polars==1.17.1

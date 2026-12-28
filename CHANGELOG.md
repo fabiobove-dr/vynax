@@ -34,6 +34,10 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- `make coverage`, producing HTML, LCOV and JSON from gcovr plus a Python
+  report, with a CI job that publishes the report and comments the per-file
+  delta on pull requests. Reported, never gated: a threshold imposed before
+  the suite is grown produces tests written for the metric (#18).
 - pytest integration suite under `tests/integration/`, wired to
   `make test-integration` and run in CI inside the pinned container. 37 tests
   in about two minutes covering rigid, flexible, macrocycle, multi-ligand,
@@ -80,6 +84,15 @@ still byte-for-byte AutoDock Vina 1.2.7.
   Reproduced: three runs at `--seed 42` produce three different conformers,
   and the log reports the substituted seed as though it were the requested one.
   Ordinary docking is unaffected (#57).
+- First coverage measurement: 76.7% of lines, 89.4% of functions, 55.3% of
+  branches. The engine's least-covered file is `cache.cpp` at 30.7%, which is
+  also the file the project's own notes describe as hot in profiles — the
+  code most likely to be optimised is the code least exercised by a test.
+  `ad4cache.cpp` is 55.9%, and it is where the unchecked `atoi`/`atof` parsing
+  of map files lives.
+- One run of the test suite executes the three-line `vec` constructor in
+  `common.h` about 3.1e10 times — enough that gcovr treats the count as
+  evidence its own parser has failed, and has to be told otherwise.
 - The `xs_vdw_radii` and `xs_vinardo_vdw_radii` tables are written in a
   different order from the `XS_TYPE_*` constants that index them, so four atom
   types receive another type's van der Waals radius: the glue pseudo-atoms

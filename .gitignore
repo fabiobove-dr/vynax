@@ -36,3 +36,5 @@ build/python/src/
 build/python/vina/vina_wrapper.py
 build/python/vina/autodock_vina_wrap.cpp
 build/python/*.egg-info/
+build/coverage/
+build/cmake-coverage/
