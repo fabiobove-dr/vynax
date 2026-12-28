@@ -71,7 +71,7 @@ Key files in `src/lib/`, in rough order of how often they matter:
 | `model.cpp` / `model.h` | Molecular system: atoms, coordinates, torsions |
 | `monte_carlo.cpp` | Global search |
 | `quasi_newton.cpp`, `bfgs.h` | Local optimisation |
-| `cache.cpp`, `ad4cache.cpp` | Precomputed grid maps — hot in profiles |
+| `cache.cpp`, `ad4cache.cpp` | Precomputed grid maps — hot in profiles, and the **least covered** code in the engine (31% and 56%) |
 | `non_cache.cpp` | Grid-free scoring path |
 | `conf.h`, `coords.cpp` | Pose representation |
 | `parse_pdbqt.cpp` | Input parsing — the attack surface |
@@ -162,7 +162,7 @@ make format-all         # reformat the whole C++ tree -- its own commit, never m
 make lint               # formatting + clang-tidy + cppcheck, against the baseline
 make lint-baseline      # re-record the accepted findings
 make sanitize           # ASan+UBSan and TSan
-make coverage
+make coverage           # reported, never gated; -O1, never benchmark it
 
 make benchmark-quick    # fast signal, PR-sized
 make benchmark-full     # release-grade, dedicated runner only
