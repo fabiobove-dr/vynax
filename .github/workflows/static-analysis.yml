@@ -1,10 +1,19 @@
 name: static-analysis
 
-# Formatting, clang-tidy and cppcheck.
+# Formatting, clang-tidy and cppcheck, run inside the pinned development
+# container.
 #
-# Pre-existing findings in the inherited codebase are baselined, so this gate
-# fails on what a pull request *adds* rather than on 15 years of accumulated
-# history. A gate that is permanently red is a gate nobody reads.
+# The container is not a convenience here, it is the point. A static-analysis
+# baseline is a list of exact findings, and clang-tidy's findings change
+# between its own releases: new checks appear, and existing messages are
+# reworded. Run against whatever version the runner happens to ship and the
+# baseline reports spurious "new" findings on a PR that changed no C++ at all —
+# which is what happened the first time this workflow ran, with clang-tidy 18
+# on the runner against a baseline recorded with clang-tidy 14.
+#
+# So the toolchain is pinned by digest, exactly as it is for anything else
+# whose result has to be comparable. Updating the image is a deliberate change
+# that regenerates the baseline, and the diff gets reviewed.
 
 on:
   push:
@@ -28,16 +37,25 @@ jobs:
         with:
           fetch-depth: 0   # git clang-format needs the merge base
 
-      - name: Install dependencies
+      # GitHub runners check out as UID 1001; the image defaults to 1000, and
+      # the mismatch shows up as a CMake error about pkgRedirects rather than
+      # as a permissions problem. See docker/README.md.
+      - name: Match the container user to the runner
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build libboost-all-dev \
-            clang-tidy clang-format cppcheck
-          pipx install ruff==0.14.2 || pip install ruff==0.14.2
+          echo "VYNAX_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "VYNAX_GID=$(id -g)" >> "$GITHUB_ENV"
 
-      - name: Configure
-        run: make configure   # produces compile_commands.json for clang-tidy
+      - name: Build the pinned development image
+        run: make docker-build
+
+      - name: Report the toolchain
+        run: |
+          {
+            echo '### Static analysis toolchain'
+            echo '```'
+            make docker-toolchain
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Lint
-        run: bash scripts/lint.sh --build-dir build/cmake
+        run: make docker-run CMD="make build lint BUILD_DIR=build/cmake-docker"

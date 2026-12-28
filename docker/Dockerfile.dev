@@ -92,6 +92,17 @@ ENV CCACHE_DIR=/ccache \
 # git refuses to read a repository owned by another user. The mounted source
 # tree is owned by the host user, so without this `git describe` fails and the
 # version string silently falls back to the baseline tag.
+# Vynax's Python tooling, pinned in requirements-dev.txt. Installed into the
+# image so that `make lint` and `make test` check Python inside the container
+# rather than silently skipping it when the host happens to lack ruff.
+#
+# --break-system-packages: Debian 12 marks its Python as externally managed
+# (PEP 668). This is a single-purpose development image, not a system whose
+# package manager we are fighting with, so the warning does not apply.
+COPY requirements-dev.txt /tmp/requirements-dev.txt
+RUN pip3 install --break-system-packages --no-cache-dir -r /tmp/requirements-dev.txt \
+    && rm /tmp/requirements-dev.txt
+
 RUN git config --system --add safe.directory '*'
 
 USER ${USER_UID}:${USER_GID}

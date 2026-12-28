@@ -27,8 +27,9 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 - `scripts/compare-engines.sh` and `scripts/check-determinism.sh`, with
   `make check-parity` and `make check-determinism`.
 - `sanitizers.yml` (ASan+UBSan, TSan) and `static-analysis.yml`
-  (clang-tidy, cppcheck, formatting), both against a reviewed baseline of
-  pre-existing findings (#11).
+  (clang-tidy, cppcheck, formatting), the latter against a reviewed baseline
+  of pre-existing findings and run inside the pinned development container,
+  because clang-tidy's findings are not stable across its own releases (#11).
 - `.clang-format`, `.clang-tidy`, `pyproject.toml` with Ruff, pinned
   `requirements-dev.txt`, optional pre-commit, `.git-blame-ignore-revs` (#12).
   C++ formatting is enforced on changed lines only; the inherited sources are
