@@ -42,6 +42,16 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   pose 5 Å away as 0.0 Å and mutates the molecule it is given, which a test
   asserts directly so the implementation cannot be "simplified" into it.
   Failures count in the denominator of every success rate (#22, #56).
+- Statistical analysis layer (`benchmarks/analysis/`) and `vynax-bench
+  compare`, wired to `make benchmark-compare`: paired bootstrap confidence
+  intervals, Wilcoxon signed-rank, Benjamini-Hochberg across the family of
+  metrics, and a verdict of improvement, regression or **indistinguishable**
+  — named only when the interval excludes zero *and* the corrected p-value is
+  at or below 0.05, and never below six paired complexes, where a two-sided
+  Wilcoxon test cannot reach 0.05 whatever the data. Pairing's own bias is
+  measured rather than assumed away: discordant failures are counted and
+  tested with an exact binomial, and a lopsided comparison is reported
+  `CONFOUNDED` with its effect still printed (#25).
 - Benchmark dataset registry (`benchmarks/datasets/`), recording source,
   version, checksum, licence, commercial-use status and split assignment for
   each dataset, with fetch and verification tooling. **Vynax redistributes no

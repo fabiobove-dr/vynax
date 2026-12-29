@@ -135,7 +135,7 @@ def top_n_success(
     return success_rate(best, attempted=attempted, thresholds=thresholds)
 
 
-def _bootstrap_ci(
+def paired_bootstrap_ci(
     x: np.ndarray,
     y: np.ndarray,
     statistic,
@@ -196,7 +196,7 @@ def _correlation(predicted, observed, kind: str) -> Estimate:
         "pearson": lambda a, b: stats.pearsonr(a, b).statistic,
     }
     statistic = functions[kind]
-    low, high = _bootstrap_ci(x, y, statistic)
+    low, high = paired_bootstrap_ci(x, y, statistic)
     return Estimate(float(statistic(x, y)), low, high, int(x.size))
 
 
@@ -219,7 +219,7 @@ def rmse(predicted, observed) -> Estimate:
     if x.size == 0:
         return Estimate(float("nan"), float("nan"), float("nan"), 0)
     statistic = lambda a, b: float(np.sqrt(np.mean((a - b) ** 2)))  # noqa: E731
-    low, high = _bootstrap_ci(x, y, statistic)
+    low, high = paired_bootstrap_ci(x, y, statistic)
     return Estimate(statistic(x, y), low, high, int(x.size))
 
 
@@ -228,5 +228,5 @@ def mae(predicted, observed) -> Estimate:
     if x.size == 0:
         return Estimate(float("nan"), float("nan"), float("nan"), 0)
     statistic = lambda a, b: float(np.mean(np.abs(a - b)))  # noqa: E731
-    low, high = _bootstrap_ci(x, y, statistic)
+    low, high = paired_bootstrap_ci(x, y, statistic)
     return Estimate(statistic(x, y), low, high, int(x.size))
