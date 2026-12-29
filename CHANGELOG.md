@@ -24,6 +24,13 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 
 ### Added
 
+- Regression tests pinning the determinism of `--seed`, including the one path
+  where it does not hold (#57). `Vina::randomize` calls `generate_seed()` with
+  its default argument of 0, which means "pick one for me", so an explicit
+  seed is discarded and `--randomize_only` is not reproducible while appearing
+  to be. The tests assert the inherited behaviour so it cannot change
+  unnoticed; the fix is a separate pull request, as #57 asks.
+
 - Paired non-inferiority decisions, and a bootstrap that knows repeated seeds
   are not extra complexes (#61). `benchmarks/analysis/decision.py` takes a
   `Protocol` -- endpoint, direction, weighting, margin, alpha -- declared
