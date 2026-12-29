@@ -184,7 +184,7 @@ benchmark-smoke: ## Exercise the benchmark runner end to end (not a benchmark)
 
 benchmark-metrics: ## Check the metric layer against its conformance tests
 	@python3 -m pytest benchmarks/tests/test_rmsd.py benchmarks/tests/test_metrics.py \
-		benchmarks/tests/test_analysis.py -q
+		benchmarks/tests/test_analysis.py benchmarks/tests/test_performance.py -q
 
 benchmark-datasets: ## Registered datasets, their licences and their state
 	@python3 benchmarks/runner/cli.py dataset list
@@ -212,8 +212,14 @@ benchmark-compare: ## Is the difference between two runs real? REFERENCE=dir CAN
 	fi
 	@python3 benchmarks/runner/cli.py compare \
 		--reference $(REFERENCE) --candidate $(CANDIDATE)
-benchmark-performance: ## Timing, memory and scaling
-	$(call pending,benchmark-performance,M2 — issue #24)
+benchmark-performance: ## Timing, memory and scaling for a run. OUTPUT=dir
+	@if [ -z "$(OUTPUT)" ]; then \
+		echo "benchmark-performance reports on a finished run. Give it one:" >&2; \
+		echo "  make benchmark-performance OUTPUT=benchmarks/results/smoke-vynax" >&2; \
+		exit 2; \
+	fi
+	@python3 benchmarks/runner/cli.py performance --output $(OUTPUT) \
+		$(if $(COST_PER_CPU_HOUR),--cost-per-cpu-hour $(COST_PER_CPU_HOUR))
 benchmark-accuracy: ## Pose accuracy and physical validity
 	$(call pending,benchmark-accuracy,M2 — a fetchable dataset, issue #21)
 benchmark-reproducibility: ## Determinism and seed variability

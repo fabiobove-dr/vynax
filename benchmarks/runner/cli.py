@@ -3,6 +3,7 @@
     vynax-bench run --config benchmarks/configurations/smoke.yaml --engine vynax
     vynax-bench engines
     vynax-bench summary --output benchmarks/results/smoke-vynax
+    vynax-bench performance --output benchmarks/results/smoke-vynax
     vynax-bench compare --reference RUN_A --candidate RUN_B
 
 The runner is independent of the Vynax engine. It drives any docking
@@ -26,6 +27,7 @@ from datasets.fetch import fetch as fetch_dataset  # noqa: E402
 from engines.registry import build  # noqa: E402
 
 from runner.config import Experiment  # noqa: E402
+from runner.measure import perf_available  # noqa: E402
 from runner.provenance import Provenance  # noqa: E402
 from runner.results import ResultStore  # noqa: E402
 from runner.run import run_experiment  # noqa: E402
@@ -59,11 +61,25 @@ def cmd_run(args: argparse.Namespace) -> int:
     )
     store = ResultStore(output)
 
+    # Probed once, before the run, rather than discovered per job: perf is
+    # present and unusable in most containers, and finding that out a thousand
+    # times would bury the run's real output under a thousand identical
+    # failures instead of one sentence.
+    use_perf = args.perf
+    perf_note = perf_available() if args.perf else "not requested"
+    if args.perf and perf_note is not None:
+        print(f"WARNING     hardware counters unavailable: {perf_note}")
+        print("            continuing without them; timings and memory are unaffected")
+        use_perf = False
+
     provenance = Provenance.collect(REPO_ROOT)
     manifest = {
         "experiment": experiment.to_dict(),
         "engine": adapter.describe(),
         "provenance": provenance.to_dict(),
+        # Recorded either way. A result set with no counters and a result set
+        # whose counters were silently skipped look identical otherwise.
+        "hardware_counters": "collected" if use_perf else (perf_note or "not requested"),
     }
 
     # Checked before the manifest is overwritten: overwriting it first would
@@ -87,6 +103,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"dataset     {experiment.dataset} {experiment.dataset_version}")
     print(f"engine      {adapter.describe().get('version_string') or args.engine}")
     print(f"seeds       {experiment.seeds}")
+    print(f"cpu         {experiment.cpus}")
     print(f"output      {output}")
     if "NOT the pinned" in provenance.toolchain.source:
         print(
@@ -107,6 +124,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         workdir=output / "work",
         timeout=experiment.timeout_seconds,
         resume=not args.no_resume,
+        use_perf=use_perf,
     )
 
     print()
@@ -154,6 +172,71 @@ def cmd_summary(args: argparse.Namespace) -> int:
         print()
         print("This run's results do not describe the run that was requested.")
         return 1
+    return 0
+
+
+# ── performance ───────────────────────────────────────────────────────────────
+
+
+def cmd_performance(args: argparse.Namespace) -> int:
+    from performance.metrics import (
+        cpu_efficiency,
+        parallel_efficiency,
+        phase_latencies,
+        resource_latencies,
+        throughput,
+    )
+
+    store = ResultStore(args.output)
+    if not store.results_path.is_file():
+        print(f"no results at {store.results_path}", file=sys.stderr)
+        return 2
+
+    records = list(store.records())
+    if store.manifest_path.is_file():
+        manifest = json.loads(store.manifest_path.read_text())
+        hardware = manifest.get("provenance", {}).get("hardware", {})
+        print(f"engine     {manifest['engine'].get('version_string')}")
+        print(f"hardware   {hardware.get('cpu_model')}  x{hardware.get('cpu_count')}")
+        governor = hardware.get("governor")
+        if governor not in (None, "performance"):
+            # Said before the numbers, not after. A laptop on powersave and a
+            # server on performance produce different timings from identical
+            # code, and the difference reads as an optimisation.
+            print(f"WARNING    CPU governor is '{governor}', which makes these timings unreliable")
+        print()
+
+    print("─── latency by phase ───")
+    print("Separated on purpose: a speed-up in docking paid for by slower")
+    print("map generation is not a speed-up.")
+    for phase, distribution in phase_latencies(records).items():
+        print(f"  {phase:9s} {distribution}")
+
+    print()
+    print("─── resources ───")
+    for name, distribution in resource_latencies(records).items():
+        print(f"  {name:22s} {distribution}")
+    print(f"  {'cpu per wall second':22s} {cpu_efficiency(records)}")
+
+    scalings = parallel_efficiency(records)
+    print()
+    print("─── parallel scaling ───")
+    if scalings:
+        for scaling in scalings:
+            print(f"  {scaling}")
+    else:
+        print("  not measured: this run used one core count. Set `cpu: [1, 2, 4, 8]`")
+        print("  in the configuration to measure speed-up on identical work.")
+
+    print()
+    print("─── throughput ───")
+    measured = throughput(records)
+    print(measured)
+    if args.cost_per_cpu_hour is not None:
+        print(f"cost       {measured.money_per_1000(args.cost_per_cpu_hour):.4f} per 1000 ligands")
+    else:
+        print("No currency figure: pass --cost-per-cpu-hour with a rate somebody")
+        print("is actually paying. A plausible default would end up quoted as measured.")
     return 0
 
 
@@ -401,6 +484,11 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--binary", type=Path, help="override the engine's binary path")
     run.add_argument("--output", type=Path, help="where to write results")
     run.add_argument(
+        "--perf",
+        action="store_true",
+        help="collect hardware counters with perf stat, where it is permitted",
+    )
+    run.add_argument(
         "--no-resume",
         action="store_true",
         help="start over instead of continuing an interrupted run",
@@ -413,6 +501,15 @@ def main(argv: list[str] | None = None) -> int:
     summary = sub.add_parser("summary", help="outcome counts for a finished run")
     summary.add_argument("--output", type=Path, required=True)
     summary.set_defaults(func=cmd_summary)
+
+    performance = sub.add_parser("performance", help="timing, memory and parallel scaling")
+    performance.add_argument("--output", type=Path, required=True)
+    performance.add_argument(
+        "--cost-per-cpu-hour",
+        type=float,
+        help="turn CPU-hours into money, at a rate you are actually paying",
+    )
+    performance.set_defaults(func=cmd_performance)
 
     compare = sub.add_parser("compare", help="is the difference between two runs real?")
     compare.add_argument("--reference", type=Path, required=True, help="the baseline run")

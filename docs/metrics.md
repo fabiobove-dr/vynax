@@ -94,3 +94,124 @@ constructed cases with known answers — which catches the two mistakes above,
 but does not prove the layer reproduces a real number.
 
 See [datasets](datasets.md) for how to obtain it.
+
+---
+
+# Performance metrics
+
+```bash
+make benchmark-performance OUTPUT=benchmarks/results/<run>
+```
+
+## Percentiles, not means
+
+The mean docking time is close to meaningless. Docking time distributions have
+a long right tail — most complexes finish quickly, a few take many times
+longer — so the mean sits between the two populations and describes neither.
+
+A change that halves the tail and a change that adds a fixed cost to every job
+move the mean in confusingly similar ways. As p50 and p99 they look as
+different as they are, so p50, p95 and p99 are what gets reported.
+
+## Measured, not estimated
+
+`subprocess.run` reports an exit code and nothing else, so a runner built on it
+can only time the engine with a stopwatch. Wall-clock alone cannot tell a
+slower engine from a busier machine.
+
+Each job is therefore launched and reaped by hand with `os.wait4`, which
+returns the kernel's `rusage` for **that** child:
+
+| | |
+|---|---|
+| `cpu_user_seconds`, `cpu_system_seconds` | the work actually done |
+| `max_rss_kb` | peak resident memory, that process's own |
+| `minor_faults`, `major_faults` | paging |
+| `voluntary_switches`, `involuntary_switches` | whether it was competing for the CPU |
+
+The context-switch counts are not padding. A run whose involuntary switches
+climbed was descheduled, and its wall-clock time is a measurement of the
+machine rather than of the code. `cpu per wall second` makes the same point in
+one number: at `--cpu 1` it should sit just under 1.0.
+
+!!! note "Why not `getrusage(RUSAGE_CHILDREN)`"
+    Differencing it across a job gives correct CPU time and a **wrong** peak
+    RSS. `ru_maxrss` there is a maximum over every child reaped so far, not a
+    sum, so after job 40 it reports the largest of jobs 1–40 — and a job that
+    used less than some earlier job is recorded as having used that earlier
+    job's memory. There is a test for exactly this.
+
+## Phases stay separate
+
+`prepare`, `engine` and `parse` are reported as three distributions and never
+as a total. **A 2× speed-up in docking paid for by doubling map generation is
+not a speed-up**, and a single number is precisely what hides that.
+
+The engine does not timestamp its own internal phases, so map generation and
+search are not split here and are not pretended to be. Splitting them for real
+needs the two-step `--write_maps` then `--maps` workflow.
+
+## Parallel efficiency
+
+Set `cpu: [1, 2, 4, 8]` in the configuration. The runner then docks the same
+complex at the same seed at every core count, and speed-up is computed **per
+complex**, against that complex's own one-core time:
+
+```
+  4 cores  speed-up  3.58x of  4.00x ideal  efficiency  89.5%  (n=4)
+```
+
+Pairing matters here for the same reason it matters everywhere else in this
+project: docking time varies far more between complexes than between core
+counts, so comparing the mean at eight cores with the mean at one measures
+which complexes landed in each group.
+
+Vina is deterministic across thread counts, so the paired runs must produce
+identical poses. That is what makes this purely a timing comparison. If it ever
+stops being true, that is a bug and not a trade-off — see
+`make check-determinism`.
+
+## Cost per 1000 ligands
+
+Reported in CPU-hours and wall-clock hours, over **attempts** rather than
+successes. An engine that crashes quickly on the hard third of a set and is
+costed only on the rest looks cheap for the wrong reason.
+
+There is no default price. `--cost-per-cpu-hour` takes a rate somebody is
+actually paying, because a plausible cloud price baked into the project would
+end up quoted as though it had been measured.
+
+## Hardware counters
+
+`vynax-bench run --perf` collects instructions, cycles, cache references and
+cache misses. It is **off by default**: everything else here is outside the
+engine's path, and `perf` is not.
+
+Availability is probed once before the run, by running `perf stat`, not by
+looking for the binary — `perf` is present and unusable in most containers,
+where `perf_event_paranoid` denies the counters. When it is unavailable the run
+says so once and continues without them; the manifest records which of the two
+happened, because a result set with no counters and one whose counters were
+silently skipped otherwise look identical.
+
+A counter `perf` reports as `<not counted>` is left out rather than recorded as
+zero. Zero instructions is a claim; a missing key is the truth.
+
+## Perturbation
+
+The parent polls for the child's exit every 10 ms, so a measured wall-clock
+time may overshoot by up to that, and a timeout may fire up to 10 ms late.
+Nothing else is added to the engine's path: no tracing, no preloaded library,
+no instrumentation inside the process. With `--perf`, perf's own cost lands in
+the counters and is reported inclusive rather than corrected — a correction
+nobody can check is worse than a number everybody knows is inclusive.
+
+## What is not measured
+
+**Allocation counts.** `perf` does not count `malloc` calls; getting them needs
+valgrind or an interposed allocator, which perturbs the engine far more than
+anything here and belongs with the memory profiling work in
+[#28](https://github.com/fabiobove-dr/vynax/issues/28). Peak RSS and page fault
+counts are what this layer offers instead.
+
+**Energy.** Hardware-dependent and best-effort, and deliberately out of scope.
