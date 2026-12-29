@@ -24,6 +24,18 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 
 ### Added
 
+- Paired non-inferiority decisions, and a bootstrap that knows repeated seeds
+  are not extra complexes (#61). `benchmarks/analysis/decision.py` takes a
+  `Protocol` -- endpoint, direction, weighting, margin, alpha -- declared
+  before the data is read, and returns `superior`, `non-inferior`,
+  `equivalent`, `inferior` or `inconclusive`. Resampling is over independent
+  units with all their rows attached, so eight seeds of one complex count as
+  one complex and `effective_n` reports units rather than rows; `cluster_of`
+  moves the unit up to the target when the claim is about generalising to new
+  targets. `inconclusive` is reported as absence of evidence and is never
+  collapsed into `equivalent`. Reachable as
+  `make benchmark-compare ... MARGIN=affinity=0.2`.
+
 - CMake build replacing the hand-written per-platform makefiles, with
   sanitizer, coverage and LTO configurations, and configure-time rejection of
   `-ffast-math` and the other flags that silently change docking results (#7).

@@ -7,9 +7,18 @@ number an improvement until it has earned the word.
 Four things it will not let a comparison get away with
 ──────────────────────────────────────────────────────
 
-**Reporting a midpoint.** Two engines whose confidence intervals overlap have
-not been shown to differ. The verdict for that case is `indistinguishable`,
-and no amount of staring at the point estimates changes it.
+**Reporting a midpoint.** When the interval of the paired difference contains
+zero, no difference has been shown. The verdict for that case is
+`indistinguishable`, and no amount of staring at the point estimates changes
+it.
+
+Note that this is the interval of the *difference*, not two per-engine
+intervals compared by eye. Those are a different thing and overlap between
+them means almost nothing here: docking difficulty varies far more between
+complexes than between engines, so most of each marginal interval is variation
+the pairing cancels, and two engines can overlap heavily while their paired
+difference is precise and clearly nonzero. `decision.py` has the full
+treatment.
 
 **Unpaired comparison.** Docking difficulty varies far more between complexes
 than between engines, so comparing engine means over different sets measures
@@ -187,6 +196,19 @@ def _has_value(value: float | None) -> bool:
     return value is not None and not math.isnan(value)
 
 
+def failure_asymmetry_of(a_only: int, b_only: int, both: int) -> FailureAsymmetry:
+    """Test the discordant failures. Shared, because nesting the pairing by
+    unit does not make pairing's one bias go away."""
+    discordant = a_only + b_only
+    p_value = (
+        1.0
+        if discordant == 0
+        # Exact McNemar: the counts here are usually small.
+        else float(stats.binomtest(a_only, discordant, 0.5).pvalue)
+    )
+    return FailureAsymmetry(a_only=a_only, b_only=b_only, both=both, p_value=p_value)
+
+
 def pair(a: Mapping[str, float | None], b: Mapping[str, float | None]) -> Paired:
     """Line two engines up complex by complex.
 
@@ -216,18 +238,11 @@ def pair(a: Mapping[str, float | None], b: Mapping[str, float | None]) -> Paired
         else:
             both += 1
 
-    discordant = a_only + b_only
-    p_value = (
-        1.0
-        if discordant == 0
-        else float(stats.binomtest(a_only, discordant, 0.5).pvalue)  # exact McNemar
-    )
-
     return Paired(
         complex_ids=tuple(ids),
         a=np.asarray(left, dtype=float),
         b=np.asarray(right, dtype=float),
-        asymmetry=FailureAsymmetry(a_only=a_only, b_only=b_only, both=both, p_value=p_value),
+        asymmetry=failure_asymmetry_of(a_only, b_only, both),
     )
 
 
