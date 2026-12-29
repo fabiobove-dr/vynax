@@ -76,6 +76,7 @@ and do not alter docking behaviour; they are tracked in `CHANGELOG.md`.
 | BFGS local optimisation | Unchanged | — | Numerically identical to `v1.2.7` |
 | Hydrated docking | Unchanged | M6 | Validation planned, no change yet |
 | Ligand randomization (`--randomize_only`) | **Changed** | M3 | Honours `--seed`; upstream discarded it (#57, PR #92) |
+| Missing search space | **Changed** | M3 | Refused; upstream read uninitialised stack (#75, PR #93) |
 | Covalent docking | Not present upstream | M7 | Research, not implemented |
 
 **Current state: Vynax produces bit-identical results to AutoDock Vina 1.2.7
@@ -101,12 +102,25 @@ There is no legacy mode for this. The old behaviour cannot be reproduced on
 request because it was not a behaviour anybody chose -- it drew a fresh seed
 from the process id and the clock, so "reproducing" it is a contradiction.
 
+The second deviation is also a bug fix, and also has no legacy mode for the
+same reason. Upstream declared the six search-space parameters uninitialised
+and never checked that they had been supplied, so a run without a box read
+whatever was on the stack. Usually it failed; on one CI runner it wrote nine
+poses at 1.4e8 kcal/mol and exited 0. Vynax refuses the run and names the
+missing arguments. Valid input is untouched: both `make check-parity` and
+`make check-determinism` pass bit-identically, and valgrind reports no
+uninitialised read for the command line that previously produced one.
+
+Both deviations were checked against `upstream/develop` (`728bdfc`) before
+being written, and neither is fixed there.
+
 ### Modified upstream files
 
 | File | Change | Behaviour-affecting | PR |
 |---|---|---|---|
 | `README.md` | Replaced with Vynax README; upstream content and citations preserved | No | #1 |
 | `src/lib/vina.cpp` | `Vina::randomize` reads `m_seed` instead of calling `generate_seed()` with its zero default | Yes, `--randomize_only` only | #92 |
+| `src/main/main.cpp` | The six search-space parameters are initialised and validated before use | Yes, invalid input only | #93 |
 
 Both removed files are preserved in git history at the baseline commit, and
 either can be recovered with `git show 8eb4040:<path>` if upstream's approach

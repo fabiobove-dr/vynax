@@ -111,27 +111,60 @@ def test_truncated_ligand_file(run_vina, tmp_path):
     _assert_failed_cleanly(result)
 
 
-# This test is correct and the engine is wrong. #75: with no box arguments the
-# engine reads six uninitialised doubles, so what happens next depends on what
-# is on the stack. Usually the run fails, which is why this passed locally for
-# two pull requests; on one CI runner the garbage values were accepted and it
-# completed a full docking, wrote nine poses with affinities around
-# 1.4e+08 kcal/mol, and exited 0.
+# Fixed in #75. With no box arguments the engine used to read six uninitialised
+# doubles, so what happened next depended on what was on the stack: usually the
+# run failed, which is why this test passed locally for two pull requests, but
+# on one CI runner the garbage was accepted and the engine completed a full
+# docking, wrote nine poses with affinities around 1.4e+08 kcal/mol, and exited
+# 0. The intermittency was the symptom, not a flaky test.
 #
-# Confirmed with valgrind: "Uninitialised value was created by a stack
-# allocation", reached from main while printing a double.
-#
-# xfail rather than removed, and strict=False because the behaviour genuinely
-# varies: the suite keeps asserting the right thing and records that the engine
-# does not yet do it. Fixing it is #75's own pull request, since this is an
-# upstream file and needs the modification notice.
-@pytest.mark.xfail(
-    reason="#75: the engine reads uninitialised memory instead of requiring a search space",
-    strict=False,
-)
+# The box is now validated before the engine is constructed, so nothing is
+# written on this path. The two tests below cover the halves separately: that
+# it is refused, and that it says which arguments are missing rather than only
+# that something is.
 @pytest.mark.requires_engine
 def test_missing_search_space(run_vina):
     result = run_vina("--receptor", RECEPTOR, "--ligand", LIGAND)
+    _assert_failed_cleanly(result, expect="size")
+
+
+@pytest.mark.requires_engine
+def test_a_partial_search_space_names_what_is_missing(run_vina):
+    """Naming them matters: the usual cause is one forgotten argument."""
+    result = run_vina(
+        "--receptor",
+        RECEPTOR,
+        "--ligand",
+        LIGAND,
+        "--center_x",
+        "15.19",
+        "--center_y",
+        "53.903",
+        "--center_z",
+        "16.917",
+        "--size_x",
+        "20",
+        "--size_y",
+        "20",
+    )
+    _assert_failed_cleanly(result, expect="--size_z")
+
+    # Against the "Missing:" line, not the whole output: the engine prints the
+    # full option list alongside the error, so every argument's name appears
+    # somewhere regardless.
+    missing = next(line for line in result.output.splitlines() if "ERROR: The search space" in line)
+    assert "--size_z" in missing
+    assert "--size_x" not in missing, "the error named an argument that was supplied"
+
+
+@pytest.mark.requires_engine
+def test_autobox_does_not_excuse_a_missing_box_for_full_docking(run_vina):
+    """`--autobox` substitutes for the box only with --score_only/--local_only.
+
+    Anywhere else it is accepted and then ignored, which before #75 meant the
+    uninitialised values were used while the log said "autobox".
+    """
+    result = run_vina("--receptor", RECEPTOR, "--ligand", LIGAND, "--autobox")
     _assert_failed_cleanly(result, expect="size")
 
 
