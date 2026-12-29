@@ -85,22 +85,63 @@ class TestMeasurement:
         )
         assert total_cpu < 0.4
 
-    def test_peak_rss_belongs_to_this_process_not_to_an_earlier_one(self, tmp_path):
-        """The bug `getrusage(RUSAGE_CHILDREN)` would have introduced.
+    # Every page is touched, not merely allocated: `bytearray(n)` can be backed
+    # by untouched zero pages, which are not resident and never reach any peak
+    # RSS figure.
+    ALLOCATE_220_MB = (
+        "big = bytearray(220 * 1024 * 1024)\n"
+        "for offset in range(0, len(big), 4096):\n"
+        "    big[offset] = 1\n"
+    )
 
-        A hungry job followed by a small one must not report the hungry job's
-        memory for the small one -- `ru_maxrss` on RUSAGE_CHILDREN is a
-        maximum over every child reaped so far, and would do exactly that.
-        """
-        hungry = execute(
-            self.script(tmp_path, "big = bytearray(220 * 1024 * 1024)\nbig[0] = 1\n"),
-            tmp_path,
-            timeout=120,
-        )
+    def test_peak_rss_is_the_childs_own(self, tmp_path):
+        """A hungry job must not lend its memory to the next, smaller one."""
+        hungry = execute(self.script(tmp_path, self.ALLOCATE_220_MB), tmp_path, timeout=120)
         small = execute(self.script(tmp_path, "pass\n"), tmp_path, timeout=120)
 
         assert hungry.resources["max_rss_kb"] > 180_000
         assert small.resources["max_rss_kb"] < hungry.resources["max_rss_kb"] / 2
+
+    def test_peak_rss_does_not_inherit_the_parents(self, tmp_path):
+        """The bug this measurement was rebuilt to avoid.
+
+        `wait4`'s `ru_maxrss` for a child is floored by the parent's own peak
+        RSS -- not reset by `exec`, and identical under `posix_spawn`, `fork`
+        and `preexec_fn`. Measured on Linux 6.14, a parent holding 300 MB got
+        318672 kB back for `/bin/true`.
+
+        Left alone that puts a silent floor under every memory figure in the
+        project, varying with whatever the runner happened to be holding.
+        """
+        import resource
+
+        ballast = bytearray(300 * 1024 * 1024)
+        for offset in range(0, len(ballast), 4096):
+            ballast[offset] = 1
+        parent_peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        assert parent_peak > 280_000, "the ballast did not become resident"
+
+        # A bare interpreter that lives long enough to be sampled. It holds
+        # a few tens of MB; anything near the parent's figure would mean the
+        # parent's memory is being reported as the child's.
+        command = self.script(tmp_path, "import time\ntime.sleep(0.3)\n")
+        execution = execute(command, tmp_path, timeout=30)
+
+        assert execution.returncode == 0
+        assert execution.resources["max_rss_kb"] < parent_peak / 5
+
+    def test_an_unreadable_peak_is_absent_rather_than_substituted(self, tmp_path):
+        """A number wrong in one direction is worse than a missing one."""
+        from runner.measure import peak_rss_kb
+
+        assert peak_rss_kb(2**30) is None
+
+    def test_a_process_too_short_to_sample_reports_no_peak(self, tmp_path):
+        """/bin/true can be gone before the first read. That is an absent
+        figure, not a guessed one, and a docking job is never this short."""
+        execution = execute(["/bin/true"], tmp_path, timeout=30)
+        assert execution.returncode == 0
+        assert "max_rss_kb" not in execution.resources or execution.resources["max_rss_kb"] > 0
 
     def test_a_timeout_still_reports_what_was_consumed(self, tmp_path):
         """The row you most want a memory figure for is the one that timed out."""

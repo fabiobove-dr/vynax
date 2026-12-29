@@ -125,7 +125,7 @@ returns the kernel's `rusage` for **that** child:
 | | |
 |---|---|
 | `cpu_user_seconds`, `cpu_system_seconds` | the work actually done |
-| `max_rss_kb` | peak resident memory, that process's own |
+| `max_rss_kb` | peak resident memory, from `VmHWM` — absent if the process was too short to sample |
 | `minor_faults`, `major_faults` | paging |
 | `voluntary_switches`, `involuntary_switches` | whether it was competing for the CPU |
 
@@ -134,12 +134,34 @@ climbed was descheduled, and its wall-clock time is a measurement of the
 machine rather than of the code. `cpu per wall second` makes the same point in
 one number: at `--cpu 1` it should sit just under 1.0.
 
-!!! note "Why not `getrusage(RUSAGE_CHILDREN)`"
-    Differencing it across a job gives correct CPU time and a **wrong** peak
-    RSS. `ru_maxrss` there is a maximum over every child reaped so far, not a
-    sum, so after job 40 it reports the largest of jobs 1–40 — and a job that
-    used less than some earlier job is recorded as having used that earlier
-    job's memory. There is a test for exactly this.
+!!! note "Why peak RSS does not come from `rusage` at all"
+    Two separate traps, and both were hit.
+
+    `getrusage(RUSAGE_CHILDREN)`, differenced across a job, gives correct CPU
+    time and a **wrong** peak RSS: `ru_maxrss` there is a maximum over every
+    child reaped so far, not a sum, so after job 40 it reports the largest of
+    jobs 1–40.
+
+    `wait4`'s per-child `ru_maxrss` has the other problem. The child's peak is
+    inherited from the parent at spawn and **not reset by `exec`**, so what
+    comes back is `max(parent's peak RSS, child's own peak)`. On Linux 6.14,
+    with the parent holding 300 MB:
+
+    ```
+    parent rss        318672 kB
+    /bin/true child   318672 kB     ← it allocated nothing
+    ```
+
+    `posix_spawn`, plain `fork` + `exec` and `preexec_fn` all behave this way.
+    Left alone it puts a silent floor under every memory figure in the project,
+    varying with whatever the runner happened to be holding — which is worse
+    than no memory column, because it looks like a measurement.
+
+    So peak RSS comes from `VmHWM` in `/proc/<pid>/status`, sampled on the poll
+    that already happens. `VmHWM` is itself a kernel-maintained high-water
+    mark, so one read gives the peak up to that moment and the error is bounded
+    by what the process grew in its last 10 ms. Both traps have a regression
+    test.
 
 ## Phases stay separate
 

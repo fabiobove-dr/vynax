@@ -11,6 +11,17 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- Peak RSS was the runner's memory, not the engine's (#24, found while adding
+  #23). `wait4`'s `ru_maxrss` for a child is floored by the parent's own peak
+  RSS and is not reset by `exec` — on Linux 6.14, with the parent holding
+  300 MB, `/bin/true` came back as 318672 kB. `posix_spawn`, plain `fork` and
+  `preexec_fn` all behave the same way, so it cannot be spawned around. Peak
+  RSS now comes from `VmHWM` in `/proc/<pid>/status`, sampled on the poll that
+  already happens; `ru_maxrss` is not recorded at all, and a process too short
+  to sample reports no figure rather than a guessed one.
+
 ### Added
 
 - CMake build replacing the hand-written per-platform makefiles, with
