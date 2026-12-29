@@ -20,6 +20,29 @@ import yaml
 from runner.adapter import Job
 
 
+def _cpu_counts(raw: Any, path: Path) -> list[int]:
+    """`cpu:` is one core count or a list of them.
+
+    A list is how parallel efficiency gets measured at all: the same complex
+    at the same seed, docked at one core and at eight, is the only honest
+    speed-up figure. Vina is deterministic across thread counts, so the two
+    runs must produce identical poses -- which makes the comparison a timing
+    measurement and nothing else.
+
+    One integer stays legal, and means the same as before.
+    """
+    counts = raw if isinstance(raw, list) else [raw]
+    if not counts:
+        raise SystemExit(f"{path}: 'cpu' is empty")
+    try:
+        parsed = [int(value) for value in counts]
+    except (TypeError, ValueError) as error:
+        raise SystemExit(f"{path}: 'cpu' must be an integer or a list of integers") from error
+    if any(value < 1 for value in parsed):
+        raise SystemExit(f"{path}: 'cpu' must be at least 1")
+    return parsed
+
+
 @dataclass
 class ComplexSpec:
     complex_id: str
@@ -38,7 +61,7 @@ class Experiment:
     dataset_version: str
     seeds: list[int]
     exhaustiveness: int
-    cpu: int
+    cpus: list[int]
     timeout_seconds: int
     complexes: list[ComplexSpec] = field(default_factory=list)
     source_path: Path | None = None
@@ -88,14 +111,14 @@ class Experiment:
             dataset_version=str(raw["dataset_version"]),
             seeds=[int(s) for s in raw["seeds"]],
             exhaustiveness=int(raw.get("exhaustiveness", 8)),
-            cpu=int(raw.get("cpu", 1)),
+            cpus=_cpu_counts(raw.get("cpu", 1), path),
             timeout_seconds=int(raw.get("timeout_seconds", 3600)),
             complexes=complexes,
             source_path=path,
         )
 
     def jobs(self) -> list[Job]:
-        """Every (complex, seed) pair, in a fixed order.
+        """Every (complex, seed, cpu count) triple, in a fixed order.
 
         Fixed because the order must not depend on dictionary iteration or on
         the filesystem: a run that reorders between invocations cannot be
@@ -104,18 +127,19 @@ class Experiment:
         found = []
         for spec in self.complexes:
             for seed in self.seeds:
-                found.append(
-                    Job(
-                        complex_id=spec.complex_id,
-                        receptor=spec.receptor,
-                        ligand=spec.ligand,
-                        center=spec.center,
-                        size=spec.size,
-                        seed=seed,
-                        exhaustiveness=self.exhaustiveness,
-                        cpu=self.cpu,
+                for cpu in self.cpus:
+                    found.append(
+                        Job(
+                            complex_id=spec.complex_id,
+                            receptor=spec.receptor,
+                            ligand=spec.ligand,
+                            center=spec.center,
+                            size=spec.size,
+                            seed=seed,
+                            exhaustiveness=self.exhaustiveness,
+                            cpu=cpu,
+                        )
                     )
-                )
         return found
 
     def missing_inputs(self) -> list[str]:
@@ -135,7 +159,7 @@ class Experiment:
             "dataset_version": self.dataset_version,
             "seeds": self.seeds,
             "exhaustiveness": self.exhaustiveness,
-            "cpu": self.cpu,
+            "cpu": self.cpus,
             "timeout_seconds": self.timeout_seconds,
             "complex_count": len(self.complexes),
             "source": str(self.source_path) if self.source_path else None,

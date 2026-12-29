@@ -199,7 +199,13 @@ class ResultStore:
                     + "\n"
                 )
 
-    def append(self, job: Job, result: Result, timings: dict[str, float]) -> None:
+    def append(
+        self,
+        job: Job,
+        result: Result,
+        timings: dict[str, float],
+        resources: dict[str, float] | None = None,
+    ) -> None:
         record = {
             "job": {
                 "key": job.key,
@@ -221,6 +227,10 @@ class ResultStore:
             # timestamp its own, so these are the runner's wall clock around
             # each step rather than an invented breakdown.
             "timings_seconds": timings,
+            # What the kernel says the engine cost: CPU time, peak RSS,
+            # faults and context switches, plus perf counters when they
+            # were asked for and were available.
+            "resources": resources or {},
         }
         with self.results_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record) + "\n")

@@ -360,6 +360,14 @@ Any comparison that will be quoted anywhere must record:
 Separate the timings: preparation, map generation, docking, rescoring, I/O.
 A 2× speed-up in docking that doubles map generation is not a speed-up.
 
+`make benchmark-performance OUTPUT=…` reports them separately and as p50/p95/
+p99, never as a mean — the mean docking time sits between the fast body of the
+distribution and its long tail and describes neither. CPU time and peak RSS
+come from the kernel's `rusage` for that child, so a slower engine can be told
+from a busier machine. Parallel efficiency needs `cpu: [1, 2, 4, 8]` in the
+configuration and is paired per complex. See the performance section of
+[`docs/metrics.md`](docs/metrics.md).
+
 Distinguish a regression from noise. If the confidence intervals overlap, you
 have not measured a difference — say so rather than reporting the midpoint.
 

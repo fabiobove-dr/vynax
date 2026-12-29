@@ -64,6 +64,18 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   the experiment, the dataset version or the engine binary's SHA-256 is
   refused, and `--no-resume` discards the old rows instead of appending to
   them.
+- Performance metric layer (`benchmarks/performance/`) and `vynax-bench
+  performance`, wired to `make benchmark-performance` (#24). Each job is now
+  launched and reaped with `os.wait4`, so CPU time and peak RSS are the
+  kernel's figures for **that** child rather than a stopwatch reading:
+  differencing `getrusage(RUSAGE_CHILDREN)` would have reported the largest
+  earlier job's memory for every smaller one. Latency is reported as p50, p95
+  and p99 per phase, never summed and never as a mean. Parallel efficiency is
+  paired per complex against its own one-core time, enabled by `cpu:` now
+  accepting a list of core counts. Cost is CPU-hours per 1000 ligands over
+  attempts, with no default price. Hardware counters via `perf` are opt-in
+  (`--perf`), probed once, and recorded in the manifest as collected or
+  unavailable.
 - Benchmark dataset registry (`benchmarks/datasets/`), recording source,
   version, checksum, licence, commercial-use status and split assignment for
   each dataset, with fetch and verification tooling. **Vynax redistributes no

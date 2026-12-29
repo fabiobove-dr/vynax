@@ -1,6 +1,6 @@
 """Execute an experiment: the loop, the limits, and the recording.
 
-Four rules this loop exists to enforce, each of which a human running docking
+Five rules this loop exists to enforce, each of which a human running docking
 by hand gets wrong under deadline:
 
   1. Every failure is recorded, with its cause and its distinct outcome.
@@ -10,16 +10,19 @@ by hand gets wrong under deadline:
      from the first run. Retrofitting them later means re-running everything.
   4. Every attempt runs in its own empty directory. An engine that exits
      without writing a pose must find nothing there to be credited with.
+  5. What the engine cost is measured, not estimated. CPU time and peak RSS
+     come from the kernel's rusage for that child, because wall-clock alone
+     cannot tell a slower engine from a busier machine.
 """
 
 from __future__ import annotations
 
 import shutil
-import subprocess
 import time
 from pathlib import Path
 
 from runner.adapter import Adapter, Job, Outcome, Result
+from runner.measure import execute, perf_counters, perf_wrap
 from runner.results import Reconciliation, ResultStore
 
 
@@ -39,14 +42,22 @@ def attempt_directory(workdir: Path, job: Job) -> Path:
     return attempt
 
 
-def run_job(adapter: Adapter, job: Job, workdir: Path, timeout: int) -> tuple[Result, dict]:
+def run_job(
+    adapter: Adapter,
+    job: Job,
+    workdir: Path,
+    timeout: int,
+    use_perf: bool = False,
+) -> tuple[Result, dict, dict]:
     timings: dict[str, float] = {}
+    resources: dict[str, float] = {}
 
     if not job.receptor.is_file() or not job.ligand.is_file():
         absent = [str(p) for p in (job.receptor, job.ligand) if not p.is_file()]
         return (
             Result(outcome=Outcome.MISSING_INPUT, detail=f"missing: {', '.join(absent)}"),
             timings,
+            resources,
         )
 
     started = time.perf_counter()
@@ -54,35 +65,37 @@ def run_job(adapter: Adapter, job: Job, workdir: Path, timeout: int) -> tuple[Re
     timings["prepare"] = round(time.perf_counter() - started, 4)
 
     command = adapter.command(job, workdir)
+    perf_output = workdir / "perf.csv"
+    if use_perf:
+        command = perf_wrap(command, perf_output)
 
-    started = time.perf_counter()
-    try:
-        completed = subprocess.run(
-            command, capture_output=True, text=True, timeout=timeout, check=False
-        )
-    except subprocess.TimeoutExpired:
-        timings["engine"] = round(time.perf_counter() - started, 4)
+    execution = execute(command, workdir, timeout)
+    timings["engine"] = execution.wall_seconds
+    resources = dict(execution.resources)
+    if use_perf:
+        # perf's own cost lands in these counters too. It is reported as a
+        # separate block rather than subtracted, because a correction nobody
+        # can check is worse than a number everybody knows is inclusive.
+        resources.update(perf_counters(perf_output))
+
+    if execution.error is not None:
+        return (Result(outcome=Outcome.CRASH, detail=execution.error), timings, resources)
+
+    if execution.timed_out:
         # A timeout is its own outcome. Collapsing it into "failed" loses the
         # one thing it says that a crash does not: the engine was still
         # working, and a longer budget might have produced a pose.
         return (
-            Result(
-                outcome=Outcome.TIMEOUT,
-                detail=f"exceeded {timeout}s",
-            ),
+            Result(outcome=Outcome.TIMEOUT, detail=f"exceeded {timeout}s"),
             timings,
+            resources,
         )
-    except OSError as error:
-        timings["engine"] = round(time.perf_counter() - started, 4)
-        return (Result(outcome=Outcome.CRASH, detail=str(error)), timings)
-
-    timings["engine"] = round(time.perf_counter() - started, 4)
 
     started = time.perf_counter()
-    result = adapter.parse(job, workdir, completed.returncode, completed.stdout, completed.stderr)
+    result = adapter.parse(job, workdir, execution.returncode, execution.stdout, execution.stderr)
     timings["parse"] = round(time.perf_counter() - started, 4)
 
-    return result, timings
+    return result, timings, resources
 
 
 def run_experiment(
@@ -92,6 +105,7 @@ def run_experiment(
     workdir: Path,
     timeout: int,
     resume: bool = True,
+    use_perf: bool = False,
 ) -> Reconciliation:
     workdir.mkdir(parents=True, exist_ok=True)
 
@@ -117,8 +131,10 @@ def run_experiment(
         label = f"[{index}/{len(pending)}] {job.complex_id} seed={job.seed}"
         print(f"{label} ... ", end="", flush=True)
 
-        result, timings = run_job(adapter, job, attempt_directory(workdir, job), timeout)
-        store.append(job, result, timings)
+        result, timings, resources = run_job(
+            adapter, job, attempt_directory(workdir, job), timeout, use_perf
+        )
+        store.append(job, result, timings, resources)
 
         detail = ""
         if result.outcome is Outcome.OK and result.poses:
