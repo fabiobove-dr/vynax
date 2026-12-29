@@ -34,6 +34,14 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Scientific metric layer (`benchmarks/scientific/`): symmetry-corrected,
+  fixed-frame heavy-atom pose RMSD; success rates at 1.0, 2.0 and 2.5 Å with
+  Wilson confidence intervals; top-N using the engine's own ranking; Spearman,
+  Kendall and Pearson with paired bootstrap intervals; RMSE and MAE. **RMSD
+  never aligns the pose onto the reference** — RDKit's `GetBestRMS` scores a
+  pose 5 Å away as 0.0 Å and mutates the molecule it is given, which a test
+  asserts directly so the implementation cannot be "simplified" into it.
+  Failures count in the denominator of every success rate (#22, #56).
 - Benchmark dataset registry (`benchmarks/datasets/`), recording source,
   version, checksum, licence, commercial-use status and split assignment for
   each dataset, with fetch and verification tooling. **Vynax redistributes no

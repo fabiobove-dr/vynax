@@ -177,6 +177,7 @@ make benchmark-ad4      # AutoDock4 reference
 make benchmark-compare
 make benchmark-performance
 make benchmark-accuracy
+make benchmark-metrics  # check the metric layer's conformance tests
 make benchmark-reproducibility
 
 make profile

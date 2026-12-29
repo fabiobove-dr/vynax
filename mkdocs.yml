@@ -71,6 +71,7 @@ nav:
       - What is verified: verification.md
       - Methodology: methodology.md
       - Benchmark framework: benchmarking.md
+      - Scientific metrics: metrics.md
       - Datasets: datasets.md
       - Known limitations: limitations.md
   - Project:
