@@ -84,25 +84,28 @@ benchmark and test in this project does.
     Docking output is unaffected, and was verified byte-identical rather than
     assumed. See [Relationship to AutoDock Vina](upstream.md).
 
-### Omitting the search space reads uninitialised memory
+### Fixed: omitting the search space read uninitialised memory
 
-Running the engine with a receptor and a ligand but **no box arguments** is
-undefined behaviour. `src/main/main.cpp` declares the six box parameters
-uninitialised, Boost writes them only when the option is given, and nothing
-checks that they were — even though `--help` labels the section *"Search space
-(required)"*.
+Until [#75](https://github.com/fabiobove-dr/vynax/issues/75), running the
+engine with a receptor and a ligand but **no box arguments** was undefined
+behaviour. `src/main/main.cpp` declared the six box parameters uninitialised,
+Boost wrote them only when the option was given, and nothing checked that they
+were — though `--help` labels the section *"Search space (required)"*.
 
-What happens next depends on what is on the stack. Usually the run fails. On
-one CI runner it completed a full docking and wrote nine poses with affinities
-around **1.4 × 10⁸ kcal/mol**, exiting **0**.
+What happened next depended on what was on the stack. Usually the run failed.
+On one CI runner it completed a full docking and wrote nine poses with
+affinities around **1.4 × 10⁸ kcal/mol**, exiting **0** — a result-shaped file
+from a run that measured nothing, which is the worst failure mode available to
+this project.
 
-Confirmed with valgrind: *"Uninitialised value was created by a stack
-allocation"*. ASan and UBSan do not catch this — reading uninitialised stack
-memory is MemorySanitizer's territory, and MSan is not in Vynax's CI.
+The engine now names the missing arguments and exits non-zero before anything
+is constructed or written. Valid input is unchanged.
 
-A user who forgets `--size_x` can therefore get a result-shaped file instead of
-an error. Always pass the full box, or use `--maps` or `--autobox`. Tracked as
-[#75](https://github.com/fabiobove-dr/vynax/issues/75).
+Two things are worth keeping from the episode. **ASan and UBSan did not catch
+it**: reading uninitialised stack memory is MemorySanitizer's territory, and
+MSan needs an instrumented libc++ and Boost to be usable at all. Valgrind
+found it in one run with no instrumentation. And the test that caught it
+looked like a flaky test — the intermittency *was* the symptom.
 
 ### A throwing destructor in the thread pool
 

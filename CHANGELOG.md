@@ -13,6 +13,20 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 
 ### Fixed
 
+- A missing search space read uninitialised memory and could produce a
+  successful-looking run (#75). `src/main/main.cpp` declared the six box
+  parameters uninitialised and never checked that they had been given, even
+  though `--help` labels the section "Search space (required)". What followed
+  depended on the stack: usually the run failed, but on one CI runner it wrote
+  nine poses with affinities around 1.4e8 kcal/mol and exited 0 -- a
+  result-shaped file from a run that measured nothing. The parameters are now
+  initialised at their declaration and validated before the engine is
+  constructed, so nothing is written; the error names the arguments that are
+  missing. `--maps` and `--autobox` are unaffected, except that `--autobox`
+  no longer appears to excuse a missing box where it was being ignored
+  anyway -- full docking, and batch mode at any setting. Valid input is
+  unchanged: parity and determinism both still pass bit-identically.
+
 - `--seed` was discarded by ligand randomization (#57). `Vina::randomize`
   called `generate_seed()` with its default argument of 0, which means "choose
   one for me" and returns `auto_seed()` from the process id and the clock, so

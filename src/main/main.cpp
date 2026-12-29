@@ -20,6 +20,12 @@
 
 */
 
+/*
+   Modified by the Vynax project, 2026.
+   https://github.com/fabiobove-dr/vynax
+   Changes: the search space is validated instead of being read uninitialised (#75).
+*/
+
 #include <iostream>
 #include <set>
 #include <string>
@@ -120,12 +126,17 @@ Thank you!\n";
 		std::vector<std::string> batch_ligand_names;
 		std::string maps;
 		std::string sf_name = "vina";
-		double center_x;
-		double center_y;
-		double center_z;
-		double size_x;
-		double size_y;
-		double size_z;
+		// Vynax (#75): initialised, because Boost writes these only when the
+		// option is given. Validation below refuses a run that needs them and
+		// did not supply them; this is the second line of defence, so a future
+		// path that slips past the check reads a zero box and fails loudly
+		// rather than reading the stack and failing creatively.
+		double center_x = 0.0;
+		double center_y = 0.0;
+		double center_z = 0.0;
+		double size_x = 0.0;
+		double size_y = 0.0;
+		double size_z = 0.0;
 		int cpu = 0;
 		int seed = 0;
 		int exhaustiveness = 8;
@@ -345,6 +356,45 @@ Thank you!\n";
 			}
 		} else if (vm.count("ligand") && vm.count("dir")) {
 			std::cerr << "WARNING: In ligand mode, --dir argument is ignored.\n";
+		}
+
+		// Vynax (#75): the search space is documented as required and was never
+		// checked. Boost binds the six box parameters with value<double>(&x),
+		// which writes only when the option is present, so omitting them sent
+		// whatever was on the stack to compute_vina_maps. Usually the run
+		// failed; on one CI runner it wrote nine poses at 1.4e8 kcal/mol and
+		// exited 0 -- a result-shaped file from a run that measured nothing.
+		//
+		// The condition mirrors where the values are actually read rather than
+		// what the help text implies. --autobox substitutes for the box only
+		// with --score_only or --local_only (see compute_vina_maps below), and
+		// in batch mode it is not consulted at all, so neither case may excuse
+		// a missing box.
+		{
+			const bool autobox_supplies_the_box =
+			    autobox && (score_only || local_only) && !vm.count("batch");
+
+			if (!vm.count("maps") && !autobox_supplies_the_box) {
+				const char* box_options[] = {"center_x", "center_y", "center_z",
+				                             "size_x", "size_y", "size_z"};
+				std::string missing;
+
+				// Braced: clang-format does not know VINA_FOR is a loop, and
+				// without them it de-indents the body into something that
+				// reads as though the if came after the loop.
+				VINA_FOR(i, 6) {
+					if (!vm.count(box_options[i]))
+						missing += std::string(" --") + box_options[i];
+				}
+
+				if (!missing.empty()) {
+					std::cerr << desc_simple << "\n\nERROR: The search space is required. Missing:"
+					          << missing << "\n"
+					          << "Give the box explicitly, or load precomputed maps with --maps, or use\n"
+					          << "--autobox with --score_only or --local_only.\n";
+					exit(EXIT_FAILURE);
+				}
+			}
 		}
 
 		if (!score_only) {
