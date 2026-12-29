@@ -20,6 +20,12 @@
 
 */
 
+/*
+   Modified by the Vynax project, 2026.
+   https://github.com/fabiobove-dr/vynax
+   Changes: Vina::randomize now uses the seed the caller asked for (#57).
+*/
+
 #include "vina.h"
 #include "scoring_function.h"
 #include "precalculate.h"
@@ -638,7 +644,15 @@ void Vina::randomize(const int max_steps) {
 	}
 
 	conf c;
-	int seed = generate_seed();
+	// Vynax (#57): was generate_seed(), whose default argument of 0 means
+	// "pick one for me" and returns auto_seed() from the pid and the clock.
+	// That silently discarded the caller's --seed, so --randomize_only was
+	// not reproducible while appearing to be. m_seed is what global_search
+	// uses, and the constructor has already resolved it to a concrete value,
+	// so a caller who asked for no seed still gets an auto one -- recorded,
+	// rather than drawn again here. Repeated calls on one Vina object now
+	// repeat the same conformer, matching global_search's own behaviour.
+	int seed = m_seed;
 	double penalty = 0;
 	double best_clash_penalty = 0;
 	std::stringstream sstm;

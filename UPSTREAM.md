@@ -75,18 +75,38 @@ and do not alter docking behaviour; they are tracked in `CHANGELOG.md`.
 | Monte Carlo search | Unchanged | — | Numerically identical to `v1.2.7` |
 | BFGS local optimisation | Unchanged | — | Numerically identical to `v1.2.7` |
 | Hydrated docking | Unchanged | M6 | Validation planned, no change yet |
+| Ligand randomization (`--randomize_only`) | **Changed** | M3 | Honours `--seed`; upstream discarded it (#57, PR #92) |
 | Covalent docking | Not present upstream | M7 | Research, not implemented |
 
 **Current state: Vynax produces bit-identical results to AutoDock Vina 1.2.7
-for every documented input.** Any future deviation is recorded in this table
-with the pull request that introduced it, the benchmark evidence, and whether
-it is reachable in legacy mode.
+for every documented input except `--randomize_only` with an explicit
+`--seed`.** Any further deviation is recorded in this table with the pull
+request that introduced it, the benchmark evidence, and whether it is
+reachable in legacy mode.
+
+The one deviation is a bug fix, not a scientific change. Upstream's
+`Vina::randomize` called `generate_seed()` with its default argument of 0,
+which means "choose one for me", so an explicit seed was discarded and
+`--randomize_only --seed N` produced a different conformer on every run while
+appearing reproducible. Vynax uses `m_seed`, which is what `global_search`
+already used.
+
+Docking output is unaffected and was verified so rather than assumed: the
+pre-fix and post-fix engines produce byte-identical `--out` files for the
+same input and seed (`md5 bc54f85888837d3ebb01258701c4e6d4`, exhaustiveness
+8, seed 42, 1 cpu). A caller who passes no seed still gets an automatic one,
+recorded in the log exactly as before.
+
+There is no legacy mode for this. The old behaviour cannot be reproduced on
+request because it was not a behaviour anybody chose -- it drew a fresh seed
+from the process id and the clock, so "reproducing" it is a contradiction.
 
 ### Modified upstream files
 
 | File | Change | Behaviour-affecting | PR |
 |---|---|---|---|
 | `README.md` | Replaced with Vynax README; upstream content and citations preserved | No | #1 |
+| `src/lib/vina.cpp` | `Vina::randomize` reads `m_seed` instead of calling `generate_seed()` with its zero default | Yes, `--randomize_only` only | #92 |
 
 Both removed files are preserved in git history at the baseline commit, and
 either can be recovered with `git show 8eb4040:<path>` if upstream's approach

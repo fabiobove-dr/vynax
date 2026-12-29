@@ -5,10 +5,9 @@ on. Every benchmark row, every regression baseline and every reproduction
 records a seed and assumes that seed produced the numbers beside it. Where
 that is not true, the record is worse than missing: it looks reproducible.
 
-These tests are split by what they are for. `test_the_same_seed_docks_the
-_same_way` asserts the property we want and must never break. The two marked
-INHERITED BUG assert the opposite, on the one path where it does not hold —
-see #57, and the comment on each.
+Until #57 these tests were split: two of them asserted the opposite, pinning
+an inherited bug on the randomization path. The bug is fixed and they now
+assert the property, which is what the pinning was for.
 """
 
 from __future__ import annotations
@@ -95,46 +94,35 @@ def test_the_same_seed_docks_the_same_way(run_vina, tmp_path):
     )
 
 
-# ── INHERITED BUG (#57) ───────────────────────────────────────────────────────
+# ── Fixed in #57 ─────────────────────────────────────────────────────────────
 #
-# `Vina::randomize` calls `generate_seed()` with its default argument of 0
-# (`src/lib/vina.cpp:641`). `generate_seed(0)` means "pick one for me" and
-# returns `auto_seed()`, which is built from the process id and the clock. So
-# the seed the caller asked for is discarded on this path, while
-# `global_search` uses `m_seed` correctly (`src/lib/vina.cpp:887`).
+# `Vina::randomize` called `generate_seed()` with its default argument of 0,
+# which means "pick one for me" and returns `auto_seed()` from the process id
+# and the clock. The caller's seed was discarded on this path while
+# `global_search` used `m_seed` correctly, so `--randomize_only --seed N` was
+# not reproducible although it claimed to be.
 #
-# The consequence is not that randomization is random -- it is meant to be.
-# It is that `--seed N --randomize_only` is **not** reproducible while
-# claiming to be, and a benchmark recording seed N beside a starting conformer
-# records a seed that did not generate it.
-#
-# Inherited from AutoDock Vina 1.2.7 -- not introduced by Vynax, and
-# deliberately NOT fixed here: the fix changes the output of every
-# `--randomize_only` run, which makes it its own pull request with its own
-# evidence (#57 asks for exactly that order). Until then these tests exist so
-# the behaviour cannot change by accident, in either direction. When the fix
-# lands, both of them invert.
+# These two tests asserted that broken behaviour before the fix, so that the
+# fix could be shown to change exactly what it said it would. They now assert
+# the property. Divergence from upstream v1.2.7 is recorded in `UPSTREAM.md`.
 
 
 @pytest.mark.requires_engine
-def test_randomize_discards_the_requested_seed(run_vina, tmp_path):
-    """Should be: the logged seed is the one that was asked for."""
+def test_randomize_honours_the_requested_seed(run_vina, tmp_path):
     result = randomize(run_vina, tmp_path / "random.pdbqt")
 
-    assert logged_seed(result.output) != int(SEED), (
-        "--randomize_only now honours --seed. That is the right behaviour and "
-        "#57's fix: invert this test and the one below, and say so in the "
-        "pull request."
+    assert logged_seed(result.output) == int(SEED), (
+        "--randomize_only logged a seed other than the one requested. This is "
+        "#57 returning: check that Vina::randomize still reads m_seed."
     )
 
 
 @pytest.mark.requires_engine
-def test_randomize_is_not_reproducible_across_processes(run_vina, tmp_path):
-    """Should be: same seed, same starting conformer, every time.
+def test_randomize_is_reproducible_across_processes(run_vina, tmp_path):
+    """Separate processes, because `auto_seed` mixed in the process id.
 
-    Separate processes, because `auto_seed` mixes in the process id: within
-    one process the bug is harder to see, and a benchmark runs one process
-    per job.
+    Within one process the old bug was harder to see, and a benchmark runs
+    one process per job -- which is the case that mattered.
     """
     seeds, poses = [], []
     for run in range(3):
@@ -142,11 +130,24 @@ def test_randomize_is_not_reproducible_across_processes(run_vina, tmp_path):
         seeds.append(logged_seed(randomize(run_vina, out).output))
         poses.append(coordinates(out))
 
-    assert len(set(seeds)) == 3, (
-        f"expected three unrelated auto-seeds, got {seeds}. If they now agree, "
-        f"#57 may be fixed -- check the logged seed against --seed."
+    assert seeds == [int(SEED)] * 3, f"expected the requested seed each time, got {seeds}"
+    assert poses[0] == poses[1] == poses[2], (
+        "three processes, one seed, three different starting conformers"
     )
-    assert poses[0] != poses[1] != poses[2], (
-        "the conformers agree across processes, which they cannot if each run "
-        "drew a different seed. Either #57 is fixed or this test is wrong."
+
+
+@pytest.mark.requires_engine
+def test_different_seeds_randomize_differently(run_vina, tmp_path):
+    """The other half: honouring the seed must not mean ignoring it.
+
+    A fix that returned a constant conformer would pass every assertion
+    above.
+    """
+    first = tmp_path / "seed_42.pdbqt"
+    second = tmp_path / "seed_7.pdbqt"
+    randomize(run_vina, first, seed="42")
+    randomize(run_vina, second, seed="7")
+
+    assert coordinates(first) != coordinates(second), (
+        "two different seeds produced the same starting conformer"
     )
