@@ -183,7 +183,8 @@ benchmark-smoke: ## Exercise the benchmark runner end to end (not a benchmark)
 		--config benchmarks/configurations/smoke.yaml --engine vynax
 
 benchmark-metrics: ## Check the metric layer against its conformance tests
-	@python3 -m pytest benchmarks/tests/test_rmsd.py benchmarks/tests/test_metrics.py -q
+	@python3 -m pytest benchmarks/tests/test_rmsd.py benchmarks/tests/test_metrics.py \
+		benchmarks/tests/test_analysis.py -q
 
 benchmark-datasets: ## Registered datasets, their licences and their state
 	@python3 benchmarks/runner/cli.py dataset list
@@ -202,8 +203,15 @@ benchmark-vina: ## Benchmark upstream AutoDock Vina 1.2.7
 	$(call pending,benchmark-vina,M2 — a fetchable dataset, issue #21)
 benchmark-ad4: ## Benchmark AutoDock4
 	$(call pending,benchmark-ad4,M2 — issue #20)
-benchmark-compare: ## Compare engines
-	$(call pending,benchmark-compare,M2 — issue #25)
+benchmark-compare: ## Is the difference between two runs real? REFERENCE=dir CANDIDATE=dir
+	@if [ -z "$(REFERENCE)" ] || [ -z "$(CANDIDATE)" ]; then \
+		echo "benchmark-compare compares two finished runs. Give it both:" >&2; \
+		echo "  make benchmark-compare REFERENCE=benchmarks/results/a \\" >&2; \
+		echo "                         CANDIDATE=benchmarks/results/b" >&2; \
+		exit 2; \
+	fi
+	@python3 benchmarks/runner/cli.py compare \
+		--reference $(REFERENCE) --candidate $(CANDIDATE)
 benchmark-performance: ## Timing, memory and scaling
 	$(call pending,benchmark-performance,M2 — issue #24)
 benchmark-accuracy: ## Pose accuracy and physical validity

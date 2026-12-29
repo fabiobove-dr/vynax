@@ -3,6 +3,7 @@
     vynax-bench run --config benchmarks/configurations/smoke.yaml --engine vynax
     vynax-bench engines
     vynax-bench summary --output benchmarks/results/smoke-vynax
+    vynax-bench compare --reference RUN_A --candidate RUN_B
 
 The runner is independent of the Vynax engine. It drives any docking
 executable through an adapter, so a comparison does not depend on Vynax's own
@@ -134,6 +135,113 @@ def cmd_summary(args: argparse.Namespace) -> int:
     print(f"─── {total} job(s) ───")
     for outcome, count in sorted(summary.items()):
         print(f"  {outcome:14s} {count:5d}  {100 * count / total:5.1f}%")
+    return 0
+
+
+# ── comparison ────────────────────────────────────────────────────────────────
+
+
+def _per_complex(store: ResultStore, value) -> dict[str, float | None]:
+    """One number per complex, or None where the engine did not produce one.
+
+    A complex that appears in the results at all is in the mapping, so a
+    failure arrives at the analysis layer as an explicit None rather than as
+    an absence nobody notices.
+
+    ponytail: the median collapses repeated seeds, which treats them as
+    independent replicates of one measurement. That is the conservative
+    reading and it is enough to compare two engines; #61 replaces it with a
+    model that accounts for the correlation between seeds of one complex.
+    """
+    from statistics import median
+
+    collected: dict[str, list[float]] = {}
+    for record in store.records():
+        complex_id = record["job"]["complex_id"]
+        collected.setdefault(complex_id, [])
+        if record.get("outcome") != "ok":
+            continue
+        number = value(record)
+        if number is not None:
+            collected[complex_id].append(float(number))
+
+    return {key: (median(values) if values else None) for key, values in collected.items()}
+
+
+def _best_affinity(record: dict) -> float | None:
+    poses = record.get("poses") or []
+    # poses[0] is the engine's own best, not the lowest number present: which
+    # pose the engine put first is part of what is being compared.
+    return poses[0].get("affinity") if poses else None
+
+
+def _provenance_differences(left: Path, right: Path) -> list[str]:
+    """Fields that differ between two runs' provenance and change the numbers.
+
+    Timings compared across two machines measure the machines. This does not
+    refuse the comparison -- pose quality is still meaningful across hardware
+    -- but it says so before the numbers, where it cannot be missed.
+    """
+    try:
+        a = json.loads((left / "manifest.json").read_text())["provenance"]
+        b = json.loads((right / "manifest.json").read_text())["provenance"]
+    except (OSError, KeyError, json.JSONDecodeError):
+        return ["provenance missing from one or both runs"]
+
+    differences = []
+    for section, field in (
+        ("hardware", "cpu_model"),
+        ("hardware", "cpu_count"),
+        ("hardware", "governor"),
+        ("toolchain", "source"),
+    ):
+        first, second = a.get(section, {}).get(field), b.get(section, {}).get(field)
+        if first != second:
+            differences.append(f"{section}.{field}: {first!r} vs {second!r}")
+    return differences
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    from analysis.compare import compare_metric, correct
+
+    stores = [ResultStore(args.reference), ResultStore(args.candidate)]
+    for store in stores:
+        if not store.results_path.is_file():
+            print(f"no results at {store.results_path}", file=sys.stderr)
+            return 2
+    reference, candidate = stores
+
+    print(f"reference  {args.reference}")
+    print(f"candidate  {args.candidate}")
+    for difference in _provenance_differences(args.reference, args.candidate):
+        print(f"WARNING    {difference}")
+    print()
+
+    # Only what the runner records for every engine. Pose accuracy needs the
+    # dataset's reference ligands and arrives with the report layer (#26).
+    metrics = (
+        ("best affinity (kcal/mol)", _best_affinity, True),
+        ("engine wall time (s)", lambda r: (r.get("timings_seconds") or {}).get("engine"), True),
+    )
+
+    comparisons = correct(
+        [
+            compare_metric(
+                name,
+                _per_complex(reference, extract),
+                _per_complex(candidate, extract),
+                lower_is_better=lower_is_better,
+            )
+            for name, extract, lower_is_better in metrics
+        ]
+    )
+
+    for comparison in comparisons:
+        print(comparison)
+        print()
+
+    print("Verdicts are corrected across the metrics above. 'indistinguishable'")
+    print("means no difference was measured, not that the engines are equal.")
     return 0
 
 
@@ -286,6 +394,11 @@ def main(argv: list[str] | None = None) -> int:
     summary = sub.add_parser("summary", help="outcome counts for a finished run")
     summary.add_argument("--output", type=Path, required=True)
     summary.set_defaults(func=cmd_summary)
+
+    compare = sub.add_parser("compare", help="is the difference between two runs real?")
+    compare.add_argument("--reference", type=Path, required=True, help="the baseline run")
+    compare.add_argument("--candidate", type=Path, required=True, help="the run under test")
+    compare.set_defaults(func=cmd_compare)
 
     dataset = sub.add_parser("dataset", help="the benchmark dataset registry")
     dataset_sub = dataset.add_subparsers(dest="dataset_command", required=True)

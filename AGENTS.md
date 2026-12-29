@@ -363,6 +363,16 @@ A 2× speed-up in docking that doubles map generation is not a speed-up.
 Distinguish a regression from noise. If the confidence intervals overlap, you
 have not measured a difference — say so rather than reporting the midpoint.
 
+Do not do that arithmetic by hand. `benchmarks/analysis/compare.py` is the
+layer that decides, and `make benchmark-compare REFERENCE=… CANDIDATE=…` is
+how you ask it: paired bootstrap intervals, Wilcoxon, Benjamini-Hochberg
+across the metrics, and a verdict that is `indistinguishable` unless both the
+interval and the corrected p-value agree. It also counts the discordant
+failures and marks a comparison `CONFOUNDED` when pairing has quietly removed
+the hard cases from one engine and not the other. See
+[`docs/statistics.md`](docs/statistics.md) for the protocol and its
+assumptions.
+
 `make benchmark-quick` is for pull requests. `make benchmark-full` runs on
 dedicated, isolated runners only: never run code from an unverified public
 pull request on private infrastructure.
