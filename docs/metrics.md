@@ -81,11 +81,85 @@ rates live — small samples, proportions near the ends.
 If two intervals overlap, no difference has been measured. `Estimate.overlaps`
 exists so that a report can say that rather than comparing midpoints.
 
+## Validity: is the pose physically possible?
+
+A pose can have an excellent RMSD and be impossible — bonds at lengths no bond
+takes, an aromatic ring bent out of plane, atoms sitting inside the protein.
+**Reporting RMSD alone is how a docking engine gets credit for poses no chemist
+would accept.**
+
+So the headline number in this project is *accurate **and** valid*, never
+accuracy by itself.
+
+The checks are [PoseBusters](https://github.com/maabuu/posebusters)', not ours.
+Reimplementing twenty geometric and chemical tests would be twenty chances to
+be subtly wrong in Vynax's own favour, and the point of an independent
+benchmark is that its verdicts can be checked against somebody else's.
+
+### What is checked
+
+| Group | Checks | What a failure means |
+|---|---|---|
+| Was there anything to assess | `mol_pred_loaded`, `sanitization`, `inchi_convertible` | The file could not be read or the molecule makes no chemical sense — a parser problem, not a bad pose |
+| Chemistry | `all_atoms_connected`, `no_radicals` | The molecule came apart, or has unpaired electrons |
+| Ligand geometry | `bond_lengths`, `bond_angles`, `internal_steric_clash`, `aromatic_ring_flatness`, `non-aromatic_ring_non-flatness`, `double_bond_flatness`, `internal_energy` | The conformer itself is impossible, before the protein is considered |
+| The pose in the pocket | `protein-ligand_maximum_distance`, `minimum_distance_to_protein`, `minimum_distance_to_*cofactors`, `minimum_distance_to_waters`, `volume_overlap_with_*` | The ligand is outside the site, or occupying the same space as something else |
+
+Per-check failure rates are reported worst-first, not just the overall verdict.
+Failures concentrated in `internal_energy` and failures concentrated in
+`minimum_distance_to_protein` point at completely different fixes, and a single
+`valid` flag cannot tell them apart.
+
+### A pose that would not load is not an invalid pose
+
+The loading checks are kept separable from the rest. Collapsing a broken file
+into "physically invalid" would make a parser bug look like an engine producing
+bad chemistry — a different problem with a different fix.
+
+Unassessed poses still count in the denominator of the validity rate, for the
+same reason failures count everywhere else here: an engine assessed only on the
+poses it managed to produce is being scored on its own private subset.
+
+### `redock` is refused
+
+PoseBusters' `redock` configuration is the one most people reach for, and it
+adds a column named `rmsd_≤_2å` — PoseBusters computing its own RMSD, by its
+own definition.
+
+Vynax already has an RMSD, built specifically to avoid the alignment mistake
+described at the top of this page. Two RMSD definitions arriving in one report
+is exactly the ambiguity that lets a benchmark quietly answer a different
+question than the one asked, so `ValidityChecker` accepts only `dock` and
+`mol`. Validity here, accuracy there, and the combined verdict computed from
+the two where a reader can watch it happen.
+
+### Both must hold on the same pose
+
+This is the part that is easy to get wrong and flattering when you do.
+
+Consider a complex whose rank 1 pose is 0.3 Å away and physically impossible,
+and whose rank 2 pose is valid and 6 Å away. Accuracy alone says 100%. Validity
+alone says 100%. **There is no single pose anybody could be handed.**
+
+`accurate_and_valid` therefore masks the invalid poses and keeps the engine's
+own ranking, rather than computing two rates and multiplying them. Masking and
+not filtering matters too: an invalid rank 1 still occupies rank 1, so a complex
+rescued only by its rank 3 pose fails top-1, exactly as it should.
+
 ## What has not been done
 
 **No published result has been reproduced.** #22 asks for Vina's success rate
 on the Astex Diverse Set to be reproduced within its confidence interval, and
 that is the criterion that would turn this from code into a metric layer.
+
+**No baseline validity rate exists for Vina 1.2.7.** #23 asks for one, and it
+is blocked on the same thing: there is no dataset to establish it against, and
+a validity rate measured on constructed molecules says nothing about docking.
+The machinery is tested and the number is missing.
+
+**Nothing yet converts a run's PDBQT output into molecules to assess.** Both
+layers take RDKit molecules; the pipeline that reads an engine's poses and
+pairs them with reference ligands arrives with the report layer (#26).
 
 It is blocked on the dataset, not on the code: Astex is distributed under the
 CCDC's own agreement, which Vynax will not scrape around. Until somebody

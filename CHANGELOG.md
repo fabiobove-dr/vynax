@@ -87,6 +87,16 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   attempts, with no default price. Hardware counters via `perf` are opt-in
   (`--perf`), probed once, and recorded in the manifest as collected or
   unavailable.
+- Physical validity checking via PoseBusters (`benchmarks/scientific/
+  validity.py`), with per-check failure rates reported worst-first and the
+  combined **accurate *and* valid** rate as the headline (#23). Accuracy and
+  validity must hold on the **same** pose: a complex whose rank 1 is accurate
+  but impossible and whose rank 2 is valid but 6 Å away is not a hit, however
+  flattering the two separate rates look. PoseBusters' `redock` configuration
+  is refused, because it adds its own RMSD column and two RMSD definitions in
+  one report is how a benchmark comes to answer a question nobody asked. A
+  pose that would not load is reported as unassessable rather than as
+  physically invalid — a parser bug and bad chemistry have different fixes.
 - Benchmark dataset registry (`benchmarks/datasets/`), recording source,
   version, checksum, licence, commercial-use status and split assignment for
   each dataset, with fetch and verification tooling. **Vynax redistributes no
