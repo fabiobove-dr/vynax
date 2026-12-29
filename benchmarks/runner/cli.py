@@ -60,13 +60,28 @@ def cmd_run(args: argparse.Namespace) -> int:
     store = ResultStore(output)
 
     provenance = Provenance.collect(REPO_ROOT)
-    store.write_manifest(
-        {
-            "experiment": experiment.to_dict(),
-            "engine": adapter.describe(),
-            "provenance": provenance.to_dict(),
-        }
-    )
+    manifest = {
+        "experiment": experiment.to_dict(),
+        "engine": adapter.describe(),
+        "provenance": provenance.to_dict(),
+    }
+
+    # Checked before the manifest is overwritten: overwriting it first would
+    # destroy the only evidence of what produced the rows already in the file.
+    conflict = store.resume_conflict(manifest)
+    if conflict and not args.no_resume:
+        print(f"refusing to resume into {output}:", file=sys.stderr)
+        print(f"  {conflict}", file=sys.stderr)
+        print(
+            "Resumption trusts the rows already recorded and never runs those "
+            "jobs again, so this would leave one results file holding two "
+            "runs' numbers with nothing saying so. Use a different --output, "
+            "or --no-resume to start the directory over.",
+            file=sys.stderr,
+        )
+        return 2
+
+    store.write_manifest(manifest)
 
     print(f"experiment  {experiment.name} v{experiment.version}")
     print(f"dataset     {experiment.dataset} {experiment.dataset_version}")
@@ -85,7 +100,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         )
     print()
 
-    summary = run_experiment(
+    reconciliation = run_experiment(
         adapter,
         experiment.jobs(),
         store,
@@ -95,14 +110,17 @@ def cmd_run(args: argparse.Namespace) -> int:
     )
 
     print()
-    print("─── outcomes ───")
-    for outcome, count in sorted(summary.items()):
-        print(f"  {outcome:14s} {count}")
+    print("─── reconciliation ───")
+    print(reconciliation)
 
     # Failures are reported, never dropped. The exit code stays 0 because a
     # run that recorded failures did its job; deciding whether the failures
     # matter is the analysis layer's work, not the runner's.
-    return 0
+    #
+    # An unreconciled run is different. Rows that are missing, unexpected or
+    # counted twice mean the results file does not describe the run that was
+    # asked for, and that is a defect in the run itself.
+    return 0 if reconciliation.complete else 1
 
 
 def cmd_engines(args: argparse.Namespace) -> int:
@@ -130,11 +148,12 @@ def cmd_summary(args: argparse.Namespace) -> int:
         print(f"recorded    {manifest['provenance']['recorded_at']}")
         print()
 
-    summary = store.summary()
-    total = sum(summary.values())
-    print(f"─── {total} job(s) ───")
-    for outcome, count in sorted(summary.items()):
-        print(f"  {outcome:14s} {count:5d}  {100 * count / total:5.1f}%")
+    reconciliation = store.reconcile()
+    print(reconciliation)
+    if not reconciliation.complete:
+        print()
+        print("This run's results do not describe the run that was requested.")
+        return 1
     return 0
 
 

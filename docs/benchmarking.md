@@ -84,6 +84,24 @@ and an unreproducible number is not a measurement.
 Configurations are validated before anything runs: a CASF-2016 run is hours
 long, and finding a typo in a box at the end of it wastes the hours.
 
+## Every attempt gets an empty directory
+
+Each job runs in `work/<attempt>/`, created empty. The attempt's name comes
+from the job's key — complex, seed, exhaustiveness and CPU count — with a hash
+of that key appended, because `4w9f/lig` and `4w9f_lig` sanitise to the same
+readable string and two attempts sharing a directory is the thing this is for.
+
+This closes the oldest silent lie in batch docking:
+
+> Seed 1 docks successfully and writes `a_out.pdbqt`. Seed 2 crashes before
+> writing anything. In a shared directory seed 1's file is still sitting
+> there, the adapter finds it, and **seed 2 is recorded as a success with
+> seed 1's pose.**
+
+Exit status cannot catch that, and neither can the engine's own log. A fresh
+directory per attempt catches all of it, including the variant where the stale
+file is left over from a run that was interrupted days earlier.
+
 ## Resuming
 
 A long run will be interrupted. Results are appended one JSON object per line
@@ -93,6 +111,51 @@ output directory continues where it stopped.
 
 A runner that cannot resume gets run with fewer complexes instead, which is how
 a benchmark quietly becomes less informative than it claims.
+
+Resumption trusts the rows already recorded and never runs those jobs again, so
+that trust is checked before anything starts. A run is refused if the stored
+manifest disagrees with this one on the experiment name, version, dataset,
+dataset version, engine name or **the engine binary's SHA-256**. Pointing a
+second engine at an existing output directory would otherwise leave one results
+file holding two engines' numbers, with nothing in any summary saying so.
+
+`--no-resume` discards the recorded rows rather than appending to them. Leaving
+them in place and merely ignoring them would record a second attempt at every
+job beside the first, and every rate afterwards would be computed over a
+denominator counted twice.
+
+## Reconciliation
+
+`requested.jsonl` is written before the first job starts, one row per engine,
+complex, configuration and seed. Afterwards the runner puts it beside what was
+actually recorded:
+
+```
+requested  400
+recorded   300
+successful 280  (70.0% of requested)
+  ok             280
+  crash           15
+  no_pose          5
+
+MISSING  100 -- requested but never recorded: the run did not finish
+```
+
+Outcome counts alone cannot tell that story. A run that died at complex 300 of
+400 and a run that was configured for 300 produce **identical** outcome counts;
+only the requested list separates them. The run exits non-zero when anything is
+missing, unexpected or duplicated, because a results file that does not
+describe the run it claims to is a defect in the run, not a detail.
+
+| | |
+|---|---|
+| `missing` | requested, never recorded — the run did not finish |
+| `unexpected` | recorded, never requested — these rows came from another run |
+| `duplicate` | recorded more than once — one attempt counted twice |
+
+Attempted and successful throughput are always reported separately. One number
+for both is how a run that failed two thirds of the way through comes to be
+quoted as a complete result.
 
 ## Writing an adapter
 

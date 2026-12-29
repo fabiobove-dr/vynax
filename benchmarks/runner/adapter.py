@@ -19,6 +19,8 @@ Four methods, and the reason each exists:
 from __future__ import annotations
 
 import abc
+import hashlib
+import re
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -71,6 +73,24 @@ class Job:
         treating them as one would silently drop half a repeated measurement.
         """
         return f"{self.complex_id}::seed={self.seed}::exh={self.exhaustiveness}::cpu={self.cpu}"
+
+    @property
+    def slug(self) -> str:
+        """A filesystem-safe directory name that no other job can collide with.
+
+        Every attempt gets its own directory named this way, created empty.
+        That is what stops the oldest silent lie in batch docking: an attempt
+        that crashed before writing anything, sitting in a shared directory
+        next to the previous attempt's pose file, and being credited with it.
+
+        The hash is not decoration. Complex ids `4w9f/lig` and `4w9f_lig`
+        sanitise to the same string, and two attempts sharing a directory is
+        precisely the thing this property exists to prevent -- so identity
+        comes from the key, and the readable part is only for a human
+        looking at the directory listing.
+        """
+        readable = re.sub(r"[^A-Za-z0-9._-]+", "_", self.key)[:80]
+        return f"{readable}-{hashlib.sha256(self.key.encode()).hexdigest()[:12]}"
 
 
 @dataclass

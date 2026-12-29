@@ -1,6 +1,6 @@
 """Execute an experiment: the loop, the limits, and the recording.
 
-Three rules this loop exists to enforce, each of which a human running docking
+Four rules this loop exists to enforce, each of which a human running docking
 by hand gets wrong under deadline:
 
   1. Every failure is recorded, with its cause and its distinct outcome.
@@ -8,16 +8,35 @@ by hand gets wrong under deadline:
      determinism is the precondition for every other claim this project makes.
   3. Timings are separated into the phases the runner can actually observe,
      from the first run. Retrofitting them later means re-running everything.
+  4. Every attempt runs in its own empty directory. An engine that exits
+     without writing a pose must find nothing there to be credited with.
 """
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
 from runner.adapter import Adapter, Job, Outcome, Result
-from runner.results import ResultStore
+from runner.results import Reconciliation, ResultStore
+
+
+def attempt_directory(workdir: Path, job: Job) -> Path:
+    """This job's own directory, guaranteed empty.
+
+    Removed and recreated rather than merely created: on a resumed run the
+    directory may hold the artefacts of the attempt that was interrupted, and
+    those belong to a run that did not finish. Reusing them would credit this
+    attempt with a pose it never produced -- which is the same lie as reading
+    a neighbouring job's output file, arriving by a different route.
+    """
+    attempt = workdir / job.slug
+    if attempt.exists():
+        shutil.rmtree(attempt)
+    attempt.mkdir(parents=True)
+    return attempt
 
 
 def run_job(adapter: Adapter, job: Job, workdir: Path, timeout: int) -> tuple[Result, dict]:
@@ -73,8 +92,18 @@ def run_experiment(
     workdir: Path,
     timeout: int,
     resume: bool = True,
-) -> dict[str, int]:
+) -> Reconciliation:
     workdir.mkdir(parents=True, exist_ok=True)
+
+    # Written before anything runs, so that a run killed halfway can still be
+    # told apart from a run that was quietly asked for less. Without it, the
+    # only record of what was requested is the record of what succeeded.
+    store.write_requested(jobs)
+
+    if not resume:
+        discarded = store.discard_results()
+        if discarded:
+            print(f"starting over: {discarded} previously recorded row(s) discarded")
 
     done = store.completed_keys() if resume else set()
     pending = [job for job in jobs if job.key not in done]
@@ -88,7 +117,7 @@ def run_experiment(
         label = f"[{index}/{len(pending)}] {job.complex_id} seed={job.seed}"
         print(f"{label} ... ", end="", flush=True)
 
-        result, timings = run_job(adapter, job, workdir, timeout)
+        result, timings = run_job(adapter, job, attempt_directory(workdir, job), timeout)
         store.append(job, result, timings)
 
         detail = ""
@@ -98,4 +127,6 @@ def run_experiment(
             detail = result.detail.splitlines()[0][:60]
         print(f"{result.outcome.value}  {timings.get('engine', 0):.1f}s  {detail}")
 
-    return store.summary()
+    # Reconciled rather than merely counted: a run that died at job 300 of
+    # 400 and a run configured for 300 produce identical outcome counts.
+    return store.reconcile()
