@@ -51,5 +51,7 @@ set `--seed` explicitly. Vina is deterministic given a seed, and Vynax
 [verifies that](verification.md#results-do-not-depend-on-thread-count) on every
 push, including across thread counts.
 
-One exception, inherited: `--randomize_only` ignores the seed you give it and
-reports it anyway. See [limitations](limitations.md#-randomize_only-ignores-seed).
+`--randomize_only` used to be an exception, ignoring the seed it was given.
+That was Vynax's first [divergence from upstream](upstream.md) to fix. A run
+that omits `--seed` altogether still gets an automatic one that
+[may not be passable back](limitations.md#an-automatic-seed-can-be-negative-and-cannot-be-passed-back).

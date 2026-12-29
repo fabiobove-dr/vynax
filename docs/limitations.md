@@ -59,20 +59,30 @@ instead of being rejected, and the run continues.
 The failure is silent, and a silently wrong grid produces a silently wrong
 docking result. If you generate maps in a pipeline, check them yourself.
 
-### `--randomize_only` ignores `--seed`
+### An automatic seed can be negative, and cannot be passed back
 
-With `--randomize_only`, the engine draws a fresh random seed instead of using
-the one supplied, and then **logs the requested seed as though it had been
-used**. Three runs at `--seed 42` produce three different structures, each
-reporting seed 42.
+When no `--seed` is given, the engine chooses one from the process id and the
+clock. That value can be negative — `random seed: -2003882819` is a real
+observation — and a negative number cannot be passed back through `--seed`,
+because the option parser reads the leading `-` as the start of another
+option.
 
-Ordinary docking is unaffected and is fully reproducible at a fixed seed. The
-bug is confined to the randomize path. Tracked as
-[#57](https://github.com/fabiobove-dr/vynax/issues/57).
+So a run made without a seed records a seed that cannot be used to repeat it.
+Set `--seed` explicitly and the problem does not arise, which is why every
+benchmark and test in this project does.
 
-A related detail: the automatically chosen seed can be negative, and a negative
-value cannot be passed back through `--seed`, so a run cannot always be
-reproduced from its own log.
+!!! success "Fixed: `--randomize_only` used to ignore `--seed`"
+
+    Until [#57](https://github.com/fabiobove-dr/vynax/issues/57),
+    `--randomize_only` drew a fresh automatic seed instead of the one
+    supplied: three runs at `--seed 42` produced three different structures.
+    The log did report the seed it had actually used, so the information was
+    not lost — but a benchmark records the seed it *passed in*, and that seed
+    had not generated the conformer beside it.
+
+    This is Vynax's first deliberate divergence from AutoDock Vina 1.2.7.
+    Docking output is unaffected, and was verified byte-identical rather than
+    assumed. See [Relationship to AutoDock Vina](upstream.md).
 
 ### Omitting the search space reads uninitialised memory
 

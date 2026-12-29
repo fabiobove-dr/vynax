@@ -13,6 +13,19 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
 
 ### Fixed
 
+- `--seed` was discarded by ligand randomization (#57). `Vina::randomize`
+  called `generate_seed()` with its default argument of 0, which means "choose
+  one for me" and returns `auto_seed()` from the process id and the clock, so
+  `--randomize_only --seed N` produced a different starting conformer on every
+  run while appearing reproducible -- a benchmark could record a seed that did
+  not generate its own conformer. It now uses `m_seed`, as `global_search`
+  already did. Docking output is unchanged and verified byte-identical against
+  the pre-fix engine. A caller who passes no seed still gets an automatic one,
+  logged as before; repeated calls on one `Vina` object now repeat the same
+  conformer, matching `global_search`. **This changes the output of every
+  `--randomize_only` run made with an explicit seed.** First divergence from
+  upstream v1.2.7 -- see `UPSTREAM.md`.
+
 - Peak RSS was the runner's memory, not the engine's (#24, found while adding
   #23). `wait4`'s `ru_maxrss` for a child is floored by the parent's own peak
   RSS and is not reset by `exec` — on Linux 6.14, with the parent holding

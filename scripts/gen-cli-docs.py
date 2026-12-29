@@ -33,9 +33,10 @@ none — see [Relationship to AutoDock Vina](upstream.md).
 !!! warning "Always set `--seed`"
 
     The search is stochastic. Without a fixed seed a run is not reproducible,
-    and an unreproducible number cannot be compared with anything. One
-    exception, inherited and unfixed: `--randomize_only` ignores the seed and
-    reports it anyway — see [limitations](limitations.md#-randomize_only-ignores-seed).
+    and an unreproducible number cannot be compared with anything. A run that
+    omits `--seed` gets an automatic one that
+    [may not be passable back](limitations.md#an-automatic-seed-can-be-negative-and-cannot-be-passed-back),
+    so it cannot always be repeated from its own log.
 
 """
 
