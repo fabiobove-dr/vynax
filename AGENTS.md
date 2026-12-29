@@ -385,8 +385,28 @@ how you ask it: paired bootstrap intervals, Wilcoxon, Benjamini-Hochberg
 across the metrics, and a verdict that is `indistinguishable` unless both the
 interval and the corrected p-value agree. It also counts the discordant
 failures and marks a comparison `CONFOUNDED` when pairing has quietly removed
-the hard cases from one engine and not the other. See
-[`docs/statistics.md`](docs/statistics.md) for the protocol and its
+the hard cases from one engine and not the other.
+
+"Is there a difference" is not the question a release asks. A release asks
+whether the candidate is **acceptable**, which needs a margin and a rule fixed
+before the numbers are read. `benchmarks/analysis/decision.py` is that layer:
+`make benchmark-compare REFERENCE=… CANDIDATE=… MARGIN=affinity=0.2` declares
+the protocol and returns `superior`, `non-inferior`, `equivalent`, `inferior`
+or `inconclusive`. Two rules it enforces that are easy to get wrong by hand:
+
+- **Repeated seeds are not extra complexes.** The bootstrap resamples whole
+  complexes, with all their seeds attached, and reports `effective_n` in
+  units rather than rows. Pass a target-to-complex mapping when the claim is
+  about generalising to new targets.
+- **`inconclusive` is not `equivalent`.** A wide interval around zero is
+  absence of evidence. Reporting it as equivalence claims a measurement
+  nobody made.
+
+There is no default margin, and there will not be one: it is a judgement
+about the endpoint. Declare it in the pull request before running the
+comparison, not after seeing it.
+
+See [`docs/statistics.md`](docs/statistics.md) for the protocol and its
 assumptions.
 
 `make benchmark-quick` is for pull requests. `make benchmark-full` runs on

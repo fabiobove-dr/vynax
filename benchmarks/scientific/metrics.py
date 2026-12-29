@@ -31,11 +31,7 @@ THRESHOLDS = (1.0, 2.0, 2.5)
 
 @dataclass(frozen=True)
 class Estimate:
-    """A number with its uncertainty, which is the only useful kind.
-
-    If two confidence intervals overlap, no difference has been measured. Say
-    that, rather than reporting the midpoints as though they differed.
-    """
+    """A number with its uncertainty, which is the only useful kind."""
 
     value: float
     low: float
@@ -46,6 +42,20 @@ class Estimate:
         return f"{self.value:.3f} [{self.low:.3f}, {self.high:.3f}] (n={self.n})"
 
     def overlaps(self, other: Estimate) -> bool:
+        """Whether two intervals touch.
+
+        **Not a test for "no difference."** These are marginal intervals, one
+        per engine, and overlap between them is weak evidence of nothing in
+        particular: docking difficulty varies far more between complexes than
+        between engines, so two engines can overlap heavily and still have a
+        paired difference that is precise and clearly nonzero. Comparing two
+        engines is `analysis/compare.py`, which works on the interval of the
+        difference; deciding whether a candidate is acceptable is
+        `analysis/decision.py`.
+
+        This is here for the narrow case of describing two intervals, such as
+        a success rate at 1 A against one at 2 A on the same data.
+        """
         return self.low <= other.high and other.low <= self.high
 
 

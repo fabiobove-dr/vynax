@@ -114,3 +114,101 @@ reason.
 [26]: https://github.com/fabiobove-dr/vynax/issues/26
 [61]: https://github.com/fabiobove-dr/vynax/issues/61
 [63]: https://github.com/fabiobove-dr/vynax/issues/63
+
+## Was the candidate good enough?
+
+Everything above answers "is there a difference". That is not the question a
+release asks. A release asks whether the candidate is **acceptable**, and
+answering it needs two things the comparison above does not have: a margin
+saying how much worse is too much worse, and a rule fixed before anybody
+looks at the numbers.
+
+`benchmarks/analysis/decision.py` is that layer, and
+`make benchmark-compare REFERENCE=… CANDIDATE=… MARGIN=affinity=0.2` is how
+you ask it.
+
+### Declare the protocol first
+
+```python
+Protocol(
+    endpoint="best affinity (kcal/mol)",
+    lower_is_better=True,
+    margin=0.2,          # what counts as a meaningful loss
+    weighting="unit",    # every complex gets the same say
+    unit="complex",      # what the claim generalises over
+)
+```
+
+There is no default margin. A margin is a judgement about the endpoint — for
+affinity, roughly the point below which a medicinal chemist would not change
+a decision — and one supplied by this codebase would be a number nobody
+chose. `decide` will not run without it.
+
+Choosing the margin after seeing the result is not a margin, it is a
+rationalisation, and nothing in the code can stop you doing it. The protocol
+is a separate object so that it can be written down, reviewed and quoted in
+the pull request before the comparison is run.
+
+### Repeated seeds are not extra complexes
+
+Running one complex at eight seeds gives one complex measured eight times. It
+does not give eight complexes' worth of evidence about docking, and counting
+it as such would shrink every interval by a factor of about √8 for free.
+
+So the bootstrap resamples **independent units** and carries all of that
+unit's rows with it. Drawing a complex draws all eight of its runs together.
+`effective_n` reports units, not rows, because that is the sample size the
+claim actually has:
+
+```
+evidence  30 independent unit(s) [complex] from 120 row(s)
+```
+
+Pass `cluster_of` to move the unit up a level. A claim about generalising to
+**new targets** has as many independent units as there are targets, not as
+there are complexes — four complexes from one protein are four measurements
+of that protein.
+
+Below 20 units the decision is still reported, with a warning: at that size
+the interval rests on the bootstrap's own assumptions about as much as on the
+data. Below 6 it is `inconclusive` whatever the effect, as in `compare.py`.
+
+### The verdicts
+
+With the difference oriented so positive is better, interval `[lo, hi]` and
+margin `d`, applied in this order:
+
+| Condition | Verdict | Means |
+|---|---|---|
+| `hi < -d` | `inferior` | worse, beyond the margin |
+| `lo > 0` | `superior` | better, and the interval excludes zero |
+| `-d < lo` and `hi < d` | `equivalent` | the whole interval is inside the margin |
+| `lo > -d` | `non-inferior` | not worse by more than the margin |
+| otherwise | `inconclusive` | the interval crosses a decision boundary |
+
+### `inconclusive` is not `equivalent`
+
+This is the distinction the whole module exists for. An interval running from
+−3d to +3d has a point estimate of zero and tells you **nothing**: the
+measurement was too noisy to say anything. Reporting that as "the two are
+equivalent" claims a result nobody measured.
+
+Absence of evidence is not evidence of absence. The verdict says so in the
+output, every time it fires.
+
+### What this does not do
+
+- **It does not choose the margin.** See above; that is the point.
+- **It does not test more than one endpoint jointly.** Each endpoint gets its
+  own decision. A candidate that is non-inferior on affinity and inferior on
+  validity has not passed, and no arithmetic here will combine those into a
+  single number for you.
+- **It does not pair at the seed level.** A unit's value is the mean of its
+  rows' differences. When the seeds match across engines, pairing them
+  individually would be tighter; when they do not, it is silently wrong, so
+  the mean is used, which is right either way.
+- **It does not correct across endpoints.** `compare.correct` does that for
+  the difference tests. A family of pre-declared non-inferiority decisions
+  needs its multiplicity policy declared in the protocol too, and declaring
+  it per-endpoint is the honest minimum until there is a real family to
+  correct over.

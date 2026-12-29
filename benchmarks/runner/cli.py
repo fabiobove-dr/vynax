@@ -243,31 +243,40 @@ def cmd_performance(args: argparse.Namespace) -> int:
 # ── comparison ────────────────────────────────────────────────────────────────
 
 
-def _per_complex(store: ResultStore, value) -> dict[str, float | None]:
-    """One number per complex, or None where the engine did not produce one.
+def _rows_per_complex(store: ResultStore, value) -> dict[str, list[float | None]]:
+    """Every row a complex produced, in the runner's fixed job order.
 
     A complex that appears in the results at all is in the mapping, so a
     failure arrives at the analysis layer as an explicit None rather than as
     an absence nobody notices.
 
-    ponytail: the median collapses repeated seeds, which treats them as
-    independent replicates of one measurement. That is the conservative
-    reading and it is enough to compare two engines; #61 replaces it with a
-    model that accounts for the correlation between seeds of one complex.
+    Repeated seeds are kept as separate rows rather than averaged away. They
+    are not independent complexes -- eight seeds of one complex are one
+    complex measured eight times -- and `analysis/decision.py` is what knows
+    the difference. Collapsing them here would make that impossible to
+    recover downstream.
+    """
+    collected: dict[str, list[float | None]] = {}
+    for record in sorted(store.records(), key=lambda r: r["job"].get("seed", 0)):
+        complex_id = record["job"]["complex_id"]
+        number = value(record) if record.get("outcome") == "ok" else None
+        collected.setdefault(complex_id, []).append(None if number is None else float(number))
+    return collected
+
+
+def _per_complex(store: ResultStore, value) -> dict[str, float | None]:
+    """One number per complex: the median of its rows.
+
+    For the "is there a difference at all" comparison, where the unit is the
+    complex and the seeds are replicates of one measurement. The decision
+    layer does not use this -- it needs the rows.
     """
     from statistics import median
 
-    collected: dict[str, list[float]] = {}
-    for record in store.records():
-        complex_id = record["job"]["complex_id"]
-        collected.setdefault(complex_id, [])
-        if record.get("outcome") != "ok":
-            continue
-        number = value(record)
-        if number is not None:
-            collected[complex_id].append(float(number))
-
-    return {key: (median(values) if values else None) for key, values in collected.items()}
+    return {
+        key: (median(found) if (found := [v for v in rows if v is not None]) else None)
+        for key, rows in _rows_per_complex(store, value).items()
+    }
 
 
 def _best_affinity(record: dict) -> float | None:
@@ -303,8 +312,17 @@ def _provenance_differences(left: Path, right: Path) -> list[str]:
     return differences
 
 
+def _margin(text: str) -> tuple[str, float]:
+    endpoint, _, value = text.partition("=")
+    try:
+        return endpoint, float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected ENDPOINT=VALUE, got {text!r}") from None
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     from analysis.compare import compare_metric, correct
+    from analysis.decision import Protocol, decide, pair_within_units
 
     stores = [ResultStore(args.reference), ResultStore(args.candidate)]
     for store in stores:
@@ -322,19 +340,24 @@ def cmd_compare(args: argparse.Namespace) -> int:
     # Only what the runner records for every engine. Pose accuracy needs the
     # dataset's reference ligands and arrives with the report layer (#26).
     metrics = (
-        ("best affinity (kcal/mol)", _best_affinity, True),
-        ("engine wall time (s)", lambda r: (r.get("timings_seconds") or {}).get("engine"), True),
+        ("affinity", "best affinity (kcal/mol)", _best_affinity, True),
+        (
+            "wall",
+            "engine wall time (s)",
+            lambda r: (r.get("timings_seconds") or {}).get("engine"),
+            True,
+        ),
     )
 
     comparisons = correct(
         [
             compare_metric(
-                name,
+                label,
                 _per_complex(reference, extract),
                 _per_complex(candidate, extract),
                 lower_is_better=lower_is_better,
             )
-            for name, extract, lower_is_better in metrics
+            for _, label, extract, lower_is_better in metrics
         ]
     )
 
@@ -344,6 +367,43 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
     print("Verdicts are corrected across the metrics above. 'indistinguishable'")
     print("means no difference was measured, not that the engines are equal.")
+
+    margins = dict(args.margin or [])
+    known = {key for key, *_ in metrics}
+    if unknown := sorted(set(margins) - known):
+        print(
+            f"no such endpoint: {', '.join(unknown)}. Known: {', '.join(sorted(known))}",
+            file=sys.stderr,
+        )
+        return 2
+    if not margins:
+        print()
+        print("No acceptance decision: pass --margin ENDPOINT=VALUE to declare what")
+        print("counts as a meaningful loss. There is no default, because a margin is")
+        print("a judgement about the endpoint and one chosen here would be a number")
+        print("nobody decided on.")
+        print(f"Endpoints: {', '.join(sorted(known))}")
+        return 0
+
+    print()
+    print("─── acceptance decisions ───")
+    print("Resampling is over complexes, not over rows: repeated seeds are one")
+    print("complex measured several times, not several complexes.")
+    print()
+    for key, label, extract, lower_is_better in metrics:
+        margin = margins.get(key)
+        if margin is None:
+            continue
+        print(
+            decide(
+                Protocol(endpoint=label, lower_is_better=lower_is_better, margin=margin),
+                pair_within_units(
+                    _rows_per_complex(reference, extract),
+                    _rows_per_complex(candidate, extract),
+                ),
+            )
+        )
+        print()
     return 0
 
 
@@ -514,6 +574,14 @@ def main(argv: list[str] | None = None) -> int:
     compare = sub.add_parser("compare", help="is the difference between two runs real?")
     compare.add_argument("--reference", type=Path, required=True, help="the baseline run")
     compare.add_argument("--candidate", type=Path, required=True, help="the run under test")
+    compare.add_argument(
+        "--margin",
+        action="append",
+        type=_margin,
+        metavar="ENDPOINT=VALUE",
+        help="what counts as a meaningful loss for an endpoint; repeatable. "
+        "Declare it before reading the results, not after.",
+    )
     compare.set_defaults(func=cmd_compare)
 
     dataset = sub.add_parser("dataset", help="the benchmark dataset registry")
