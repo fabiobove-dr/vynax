@@ -123,10 +123,25 @@ dependency. Versions are pinned in `requirements-dev.txt`.
 | Polars | MIT | Benchmark result analysis |
 | Plotly | MIT | Benchmark reports |
 | PyYAML | MIT | Configurations and the dataset registry |
+| [PoseBusters](https://github.com/maabuu/posebusters) | MIT | Physical and geometric validity of predicted poses |
+| pandas | BSD-3-Clause | Transitive, required by PoseBusters |
 
 All permissive. RDKit is BSD-3-Clause rather than the GPL tooling it is
 sometimes confused with; Open Babel, which is GPL, is invoked as a separate
 executable and never imported.
+
+**PoseBusters' metadata disagrees with itself.** The 0.7.1 wheel carries
+`Classifier: License :: OSI Approved :: BSD License` while the `LICENSE` file
+it bundles is the MIT licence, Copyright (c) 2025 Martin Buttenschoen. The
+file is the licence; the classifier is a label on it, and the two were checked
+by unpacking the wheel rather than by reading the project page. Both are
+permissive and neither affects Vynax's Apache-2.0 licensing either way, so the
+discrepancy is recorded rather than resolved.
+
+**pandas arrives transitively**, through PoseBusters. `AGENTS.md` section 6
+says Vynax's own benchmark analysis uses Polars, and it still does — pandas is
+not imported by any Vynax module. It is listed here because it is installed,
+and a dependency nobody wrote down is a dependency nobody reviewed.
 
 ## Benchmark datasets
 

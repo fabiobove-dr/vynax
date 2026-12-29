@@ -305,6 +305,14 @@ faith repairs it afterwards.
 data point, not a row to drop. Silently excluding failures is the most common
 way docking benchmarks lie.
 
+**Never report accuracy without validity.** A pose can have an excellent RMSD
+and be physically impossible, and reporting RMSD alone is how an engine gets
+credit for poses no chemist would accept. The headline number is
+`accurate_and_valid` in `benchmarks/scientific/validity.py`, and the two must
+hold on the **same** pose — a complex whose best-ranked pose is accurate but
+impossible, and whose next is valid but wrong, is not a hit. If an optimisation
+improves RMSD while degrading validity, that is a regression.
+
 ## 8. Licensing rules
 
 Vynax is Apache-2.0 and must stay that way.

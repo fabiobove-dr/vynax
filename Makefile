@@ -184,7 +184,8 @@ benchmark-smoke: ## Exercise the benchmark runner end to end (not a benchmark)
 
 benchmark-metrics: ## Check the metric layer against its conformance tests
 	@python3 -m pytest benchmarks/tests/test_rmsd.py benchmarks/tests/test_metrics.py \
-		benchmarks/tests/test_analysis.py benchmarks/tests/test_performance.py -q
+		benchmarks/tests/test_analysis.py benchmarks/tests/test_performance.py \
+		benchmarks/tests/test_validity.py -q
 
 benchmark-datasets: ## Registered datasets, their licences and their state
 	@python3 benchmarks/runner/cli.py dataset list
@@ -221,7 +222,7 @@ benchmark-performance: ## Timing, memory and scaling for a run. OUTPUT=dir
 	@python3 benchmarks/runner/cli.py performance --output $(OUTPUT) \
 		$(if $(COST_PER_CPU_HOUR),--cost-per-cpu-hour $(COST_PER_CPU_HOUR))
 benchmark-accuracy: ## Pose accuracy and physical validity
-	$(call pending,benchmark-accuracy,M2 — a fetchable dataset, issue #21)
+	$(call pending,benchmark-accuracy,M2 — a fetchable dataset with reference ligands, issue #21)
 benchmark-reproducibility: ## Determinism and seed variability
 	$(call pending,benchmark-reproducibility,M3 — issue #16)
 

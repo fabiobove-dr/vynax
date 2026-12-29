@@ -48,3 +48,15 @@ pyyaml==6.0.2
 # of the time. See benchmarks/scientific/rmsd.py for which RDKit function is
 # used, and the one that must never be.
 rdkit==2026.9.3
+
+# Physical validity of predicted poses (#23). MIT -- see THIRD_PARTY_NOTICES.md
+# for why its own wheel classifier says BSD.
+#
+# Used rather than reimplemented: these are roughly twenty geometric and
+# chemical checks, and writing our own would be twenty chances to be subtly
+# wrong in Vynax's favour. An independent benchmark's verdicts have to be
+# checkable against somebody else's.
+#
+# It pulls pandas in transitively. Vynax's own analysis is still Polars; no
+# Vynax module imports pandas.
+posebusters==0.7.1
