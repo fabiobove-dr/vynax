@@ -18,9 +18,33 @@ So the process is launched and reaped by hand, which is the only way to get
   Polling `/proc/<pid>/status` for `VmHWM` races the exit and misses peaks
   between samples.
 
-`os.wait4` has neither problem: it returns the rusage of the one process it
-reaps. The cost is that the timeout has to be hand-rolled, which is the loop
-below.
+`os.wait4` has neither problem *for CPU time, faults and context switches*:
+it returns the rusage of the one process it reaps. The cost is that the
+timeout has to be hand-rolled, which is the loop below.
+
+Its `ru_maxrss` is a third trap, and the one that cost the most to find. The
+child's peak RSS is inherited from the parent at spawn and is **not** reset by
+`exec`, so what comes back is `max(parent's peak RSS, child's own peak)`.
+Measured on Linux 6.14, with the parent holding 300 MB:
+
+    parent rss            318672 kB
+    /bin/true child       318672 kB     <- it allocated nothing
+
+`posix_spawn`, plain `fork` + `exec` and `preexec_fn` all behave this way, so
+it cannot be spawned around. Left alone it would put a silent floor under
+every memory figure in the project, varying with whatever the runner happened
+to be holding -- which is worse than no memory column, because it looks like a
+measurement.
+
+So peak RSS comes from `VmHWM` in `/proc/<pid>/status`, sampled on the poll
+that is happening anyway. `VmHWM` is itself a kernel-maintained high-water
+mark, so one successful read reports the peak up to that moment and the error
+is bounded by what the process grew in its last 10 ms -- small, and with no
+systematic direction. `ru_maxrss` is not recorded at all: a number that is
+wrong in one direction is more dangerous than a missing one.
+
+A process that exits before the first sample therefore has no peak RSS, and
+its row says so. `/bin/true` is such a process; a docking job is not.
 
 Output goes to files rather than pipes. That removes the deadlock that
 `Popen` + pipes + a polling loop would otherwise invite when an engine writes
@@ -28,10 +52,11 @@ more than a pipe buffer, and it leaves the engine's own log on disk beside the
 poses, where somebody investigating a strange number can read it.
 
 **Perturbation.** The poll runs every 10 ms, so a measured wall-clock time may
-overshoot by up to that, and the timeout may fire up to 10 ms late. Nothing
-else is added to the engine's path: no tracing, no preloaded library, no
-instrumentation inside the process. `perf` is the exception and is off by
-default for exactly that reason.
+overshoot by up to that, the timeout may fire up to 10 ms late, and peak RSS
+misses whatever the process grew in its final 10 ms. Each poll also reads one
+small file from `/proc`, in the parent. Nothing is added to the engine's path:
+no tracing, no preloaded library, no instrumentation inside the process.
+`perf` is the exception and is off by default for exactly that reason.
 """
 
 from __future__ import annotations
@@ -39,7 +64,6 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -48,10 +72,10 @@ from pathlib import Path
 #: wall-clock time and the timeout both inherit this as their resolution.
 POLL_SECONDS = 0.01
 
-#: `ru_maxrss` is KiB on Linux and bytes on macOS. Recorded in KiB either way,
-#: because a benchmark whose memory column changes unit with the host is worse
-#: than one with no memory column.
-_RSS_DIVISOR = 1024 if sys.platform == "darwin" else 1
+#: Where the kernel keeps a process's peak resident set size, in KiB. Linux
+#: only; on a host without it, peak RSS is reported as absent rather than
+#: substituted with the rusage figure, which is wrong rather than missing.
+_STATUS = "/proc/{pid}/status"
 
 
 @dataclass
@@ -78,12 +102,32 @@ def _resources(usage) -> dict[str, float]:
     return {
         "cpu_user_seconds": round(usage.ru_utime, 4),
         "cpu_system_seconds": round(usage.ru_stime, 4),
-        "max_rss_kb": float(usage.ru_maxrss) / _RSS_DIVISOR,
+        # ru_maxrss is deliberately absent. See this module's docstring: it is
+        # floored by the parent's peak RSS, so it would report the runner's
+        # memory as the engine's. Peak RSS comes from VmHWM instead.
         "minor_faults": float(usage.ru_minflt),
         "major_faults": float(usage.ru_majflt),
         "voluntary_switches": float(usage.ru_nvcsw),
         "involuntary_switches": float(usage.ru_nivcsw),
     }
+
+
+def peak_rss_kb(pid: int) -> float | None:
+    """Peak RSS so far, in KiB, or None if it cannot be read.
+
+    `VmHWM` is a high-water mark the kernel maintains, so a single read gives
+    the peak up to that moment and the samples need no running maximum of
+    their own. It disappears when the process becomes a zombie, which is why
+    the caller keeps the last value that worked.
+    """
+    try:
+        with Path(_STATUS.format(pid=pid)).open(encoding="ascii") as handle:
+            for line in handle:
+                if line.startswith("VmHWM:"):
+                    return float(line.split()[1])
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
 
 
 def _returncode(status: int) -> int:
@@ -118,10 +162,16 @@ def execute(command: list[str], workdir: Path, timeout: int) -> Execution:
 
     timed_out = False
     deadline = started + timeout
+    # Sampled immediately, so that a process which exits between two polls
+    # still has one reading rather than none.
+    peak_rss = peak_rss_kb(process.pid)
     while True:
         pid, status, usage = os.wait4(process.pid, os.WNOHANG)
         if pid:
             break
+        sample = peak_rss_kb(process.pid)
+        if sample is not None:
+            peak_rss = sample
         if time.perf_counter() > deadline:
             process.kill()
             # Reaped blocking: the rusage of a killed engine is still the
@@ -138,12 +188,16 @@ def execute(command: list[str], workdir: Path, timeout: int) -> Execution:
     # suppressing the warning.
     process.returncode = _returncode(status)
 
+    resources = _resources(usage)
+    if peak_rss is not None:
+        resources["max_rss_kb"] = peak_rss
+
     return Execution(
         returncode=process.returncode,
         stdout=_read(stdout_path),
         stderr=_read(stderr_path),
         wall_seconds=wall,
-        resources=_resources(usage),
+        resources=resources,
         timed_out=timed_out,
     )
 
