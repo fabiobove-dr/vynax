@@ -52,6 +52,18 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   measured rather than assumed away: discordant failures are counted and
   tested with an exact binomial, and a lopsided comparison is reported
   `CONFOUNDED` with its effect still printed (#25).
+- Partial-failure and stale-artefact detection in the benchmark runner (#59).
+  Every attempt now runs in its own empty directory, which closes the oldest
+  silent lie in batch docking: an attempt that crashed before writing anything,
+  sitting beside the previous attempt's pose file, and being credited with it.
+  `requested.jsonl` records what was asked for before anything runs, and the
+  run reconciles it against what was recorded — missing, unexpected and
+  duplicate rows are named, attempted and successful throughput are reported
+  separately, and the run exits non-zero when the results do not describe the
+  run that was requested. Resuming into a directory whose manifest disagrees on
+  the experiment, the dataset version or the engine binary's SHA-256 is
+  refused, and `--no-resume` discards the old rows instead of appending to
+  them.
 - Benchmark dataset registry (`benchmarks/datasets/`), recording source,
   version, checksum, licence, commercial-use status and split assignment for
   each dataset, with fetch and verification tooling. **Vynax redistributes no
