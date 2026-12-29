@@ -372,16 +372,20 @@ Thank you!\n";
 		// a missing box.
 		{
 			const bool autobox_supplies_the_box =
-				autobox && (score_only || local_only) && !vm.count("batch");
+			    autobox && (score_only || local_only) && !vm.count("batch");
 
 			if (!vm.count("maps") && !autobox_supplies_the_box) {
 				const char* box_options[] = {"center_x", "center_y", "center_z",
 				                             "size_x", "size_y", "size_z"};
 				std::string missing;
 
-				VINA_FOR(i, 6)
+				// Braced: clang-format does not know VINA_FOR is a loop, and
+				// without them it de-indents the body into something that
+				// reads as though the if came after the loop.
+				VINA_FOR(i, 6) {
 					if (!vm.count(box_options[i]))
 						missing += std::string(" --") + box_options[i];
+				}
 
 				if (!missing.empty()) {
 					std::cerr << desc_simple << "\n\nERROR: The search space is required. Missing:"

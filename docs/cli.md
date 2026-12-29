@@ -6,7 +6,7 @@
     own `--help_advanced` output, so it cannot drift from the binary it
     documents. Do not edit it by hand.
 
-    Vynax AutoDock Vina v1.2.7-23-g4968084-mod
+    Vynax AutoDock Vina v1.2.7-25-gad5b754-mod
 
 Every option below is AutoDock Vina 1.2.7's. Vynax has added none and removed
 none — see [Relationship to AutoDock Vina](upstream.md).
