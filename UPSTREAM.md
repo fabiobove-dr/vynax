@@ -141,6 +141,7 @@ before being written, and neither is fixed there.
 | `src/main/main.cpp` | The six search-space parameters are initialised and validated before use | Yes, invalid input only | #93 |
 | `src/main/main.cpp` | Version line names Vynax and records the upstream baseline, instead of prefixing upstream's name to Vynax's `git describe` | Yes, the version line only | #99 |
 | `src/split/split.cpp` | Same, for `vina_split` | Yes, the version line only | #99 |
+| `build/makefile_common` | Defines `UPSTREAM_VERSION`, so the upstream makefile build reports the same identity as the CMake build | Yes, the version line only | #99 |
 
 Both removed files are preserved in git history at the baseline commit, and
 either can be recovered with `git show 8eb4040:<path>` if upstream's approach

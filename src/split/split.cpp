@@ -20,6 +20,13 @@
 
 */
 
+/*
+   Modified by the Vynax project, 2026.
+   https://github.com/fabiobove-dr/vynax
+   Changes: the version string names Vynax rather than claiming to be an
+            AutoDock Vina release (#77).
+*/
+
 #include <iostream>
 #include <string>
 #include <exception>

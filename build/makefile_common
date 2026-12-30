@@ -1,3 +1,10 @@
+# Inherited from AutoDock Vina 1.2.7.
+#
+# Modified by the Vynax project, 2026.
+# https://github.com/fabiobove-dr/vynax
+# Changes: defines UPSTREAM_VERSION so this build reports the same identity as
+#          the CMake build (#77).
+
 LIBOBJ = ad4cache.o cache.o non_cache.o conf_independent.o coords.o grid.o szv_grid.o model.o monte_carlo.o mutate.o parallel_mc.o parse_pdbqt.o quasi_newton.o quaternion.o random.o utils.o vina.o
 MAINOBJ = main.o
 SPLITOBJ = split.o
