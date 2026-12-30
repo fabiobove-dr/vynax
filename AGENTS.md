@@ -296,6 +296,14 @@ upstream" as a side effect of anything.
 Vynax without changing their command line gets the same science they got
 before, or a release note explaining precisely why not.
 
+**Datasets have splits, and freezing them inside one dataset is not enough.**
+Different archives hold the same structure under different identifiers.
+`benchmarks/datasets/leakage.py` audits overlap across datasets against a
+policy declared in advance in `benchmarks/datasets/split-policy.yaml`
+(`make benchmark-policy`); zero is the default, allowances are counts, and no
+rule may involve holdout. Its publishable report carries counts, never
+identifiers. See [`docs/split-audit.md`](docs/split-audit.md).
+
 **Datasets have splits.** Regression / development / validation / holdout.
 Tune on development, select on validation, report on holdout. Touching the
 holdout set during development invalidates the result, and no amount of good

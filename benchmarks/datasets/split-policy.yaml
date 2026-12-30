@@ -1,0 +1,36 @@
+# What overlap between splits is permitted, declared BEFORE any audit runs.
+#
+# A threshold chosen after seeing the overlap is a description of the data, not
+# a rule about it, and it will always be chosen just loose enough to let the
+# current run through. So this file is versioned, the audit records which
+# version it ran under, and loosening a rule shows up in a diff rather than in
+# a number that quietly moved.
+#
+# Default is zero. A kind of overlap with no rule is forbidden, which is the
+# right default for a guard: forgetting to write a rule must fail closed.
+
+version: 1
+
+# The claim the splits are supposed to support. Different claims justify
+# different rules: "works on a new structure of a known target" tolerates
+# shared targets, "works on a novel target" does not.
+regime: novel-target
+
+rules:
+  # Scaffold sharing between development and validation is tolerated in
+  # limited numbers. A scaffold is a weak signal: two ligands can share one
+  # and bind entirely differently, and excluding every such pair would empty
+  # the development set without buying much.
+  #
+  # Deliberately NOT extended to holdout. Whatever is tolerated while tuning,
+  # the set results are reported on stays clean.
+  - kind: shared_scaffold
+    between: [development, validation]
+    max_overlapping: 25
+    reason: >-
+      A shared Murcko scaffold is a weak relationship; excluding every pair
+      would cost more development data than the leakage risk is worth. Not
+      permitted anywhere holdout is involved.
+
+# Everything else -- exact duplicates, same structures, related targets, and
+# any scaffold sharing that touches holdout -- is forbidden, by having no rule.

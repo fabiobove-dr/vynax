@@ -191,6 +191,9 @@ benchmark-metrics: ## Check the metric layer against its conformance tests
 benchmark-datasets: ## Registered datasets, their licences and their state
 	@python3 benchmarks/runner/cli.py dataset list
 
+benchmark-policy: ## The declared split-overlap policy
+	@python3 benchmarks/runner/cli.py dataset policy
+
 benchmark-verify: ## Verify fetched datasets against the registry
 	@python3 benchmarks/runner/cli.py dataset verify --all
 

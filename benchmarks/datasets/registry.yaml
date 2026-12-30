@@ -171,7 +171,10 @@ datasets:
 # the same structures under different identifiers, so a complex can sit in
 # development in one dataset and holdout in another. Auditing that is #63.
 #
-# Known overlaps, recorded now so they are not discovered after a result:
+# Known overlaps, recorded now so they are not discovered after a result.
+# `benchmarks/datasets/leakage.py` audits these against the declared policy in
+# split-policy.yaml; `status` here is what is known before that audit has been
+# run over real archives, which needs the archives.
 known_overlaps:
   - between: [casf-2016, pdbbind]
     reason: CASF-2016 is drawn from PDBbind. The overlap is near-total by construction.

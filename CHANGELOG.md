@@ -91,6 +91,18 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Cross-dataset split audit (`benchmarks/datasets/leakage.py`). Different
+  archives hold the same structure under different identifiers, so a complex
+  can be in development in one dataset and holdout in another with nothing
+  looking wrong; matching is on case-folded identifiers. Overlap kinds are
+  kept apart — exact duplicate, same structure, related target, shared
+  scaffold — because collapsing them forces one threshold onto three claims.
+  **The policy is declared in advance and versioned**, zero is the default so
+  forgetting a rule fails closed, allowances are counts rather than fractions,
+  and no rule may involve holdout. `enforce` stops a run before it starts.
+  The publishable report carries **counts, not identifiers**: a list of
+  structures shared between two datasets is content derived from archives that
+  are not licensed for redistribution (#63).
 - Matched-cost and matched-quality comparison (`benchmarks/analysis/frontier.py`).
   **The fastest low-quality run cannot win a matched-quality comparison**: an
   engine whose measured points never reach the target returns `Unreachable`
