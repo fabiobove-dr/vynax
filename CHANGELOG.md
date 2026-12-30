@@ -91,6 +91,17 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- `make test-regression` now exists: 25 fixed-seed cases compared against a
+  stored baseline, bit-exact and with no tolerance knob, in five minutes.
+  Covers rigid, flexible, macrocyclic, multi-ligand and batch docking, Vina /
+  Vinardo / AD4 scoring, and the three modes with no Monte Carlo in them.
+  Energies are stored in full and geometry as a per-pose digest, so a pose that
+  moves without its score changing is still caught. Three comparisons are
+  between cases rather than against the baseline — thread independence, the
+  `--randomize_only` seed, and case/baseline coverage — because a baseline
+  alone cannot catch a regression that arrives with a re-recorded baseline.
+  Measured sensitivity: a `1e-5` change to one van der Waals radius moves 3 of
+  4 sampled cases (#14).
 - `VYNAX_FIX_MACROCYCLE_RADII` (CMake, **OFF by default**): builds the
   macrocycle radius tables in the order their own `XS_TYPE_*` constants use.
   Upstream writes the eight ring-closure carbons grouped and the four glue
