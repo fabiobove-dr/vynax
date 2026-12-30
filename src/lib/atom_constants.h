@@ -20,6 +20,14 @@
 
 */
 
+/*
+   Modified by the Vynax project, 2026.
+   https://github.com/fabiobove-dr/vynax
+   Changes: the macrocycle and glue radius tables can be built in the order
+            their XS_TYPE_* constants actually use, behind the off-by-default
+            VYNAX_FIX_MACROCYCLE_RADII option (#70). See UPSTREAM.md.
+*/
+
 #ifndef VINA_ATOM_CONSTANTS_H
 #define VINA_ATOM_CONSTANTS_H
 
@@ -261,73 +269,113 @@ inline sz ad_type_to_el_type(sz t) {
 }
 
 const fl xs_vdw_radii[] = {
-	1.9, // C_H
-	1.9, // C_P
-	1.8, // N_P
-	1.8, // N_D
-	1.8, // N_A
-	1.8, // N_DA
-	1.7, // O_P
-	1.7, // O_D
-	1.7, // O_A
-	1.7, // O_DA
-	2.0, // S_P
-	2.1, // P_P
-	1.5, // F_H
-	1.8, // Cl_H
-	2.0, // Br_H
-	2.2, // I_H
+    1.9, // C_H
+    1.9, // C_P
+    1.8, // N_P
+    1.8, // N_D
+    1.8, // N_A
+    1.8, // N_DA
+    1.7, // O_P
+    1.7, // O_D
+    1.7, // O_A
+    1.7, // O_DA
+    2.0, // S_P
+    2.1, // P_P
+    1.5, // F_H
+    1.8, // Cl_H
+    2.0, // Br_H
+    2.2, // I_H
     2.2, // Si
     2.3, // At
-	1.2, // Met_D
-    1.9, // C_H_CG0
-    1.9, // C_P_CG0
-    1.9, // C_H_CG1
-    1.9, // C_P_CG1
-    1.9, // C_H_CG2
-    1.9, // C_P_CG2
-    1.9, // C_H_CG3
-    1.9, // C_P_CG3
-    0.0, // G0
-    0.0, // G1
-    0.0, // G2
-    0.0, // G3
-    0.0  // W
+    1.2, // Met_D
+#ifdef VYNAX_FIX_MACROCYCLE_RADII
+    // One entry per XS_TYPE_* constant, in the constants' own order (#70).
+    1.9, // C_H_CG0  (19)
+    1.9, // C_P_CG0  (20)
+    0.0, // G0       (21)
+    1.9, // C_H_CG1  (22)
+    1.9, // C_P_CG1  (23)
+    0.0, // G1       (24)
+    1.9, // C_H_CG2  (25)
+    1.9, // C_P_CG2  (26)
+    0.0, // G2       (27)
+    1.9, // C_H_CG3  (28)
+    1.9, // C_P_CG3  (29)
+    0.0, // G3       (30)
+    0.0 // W        (31)
+#else
+    // Upstream's order: ring-closure carbons grouped, glue atoms after. The
+    // constants interleave them, so four types read another type's radius.
+    // Default: changing it changes docking output. See UPSTREAM.md (#70).
+    1.9, // C_H_CG0  -> read as C_H_CG0  (19)
+    1.9, // C_P_CG0  -> read as C_P_CG0  (20)
+    1.9, // C_H_CG1  -> read as G0       (21)  WRONG, should be 0.0
+    1.9, // C_P_CG1  -> read as C_H_CG1  (22)
+    1.9, // C_H_CG2  -> read as C_P_CG1  (23)
+    1.9, // C_P_CG2  -> read as G1       (24)  WRONG, should be 0.0
+    1.9, // C_H_CG3  -> read as C_H_CG2  (25)
+    1.9, // C_P_CG3  -> read as C_P_CG2  (26)
+    0.0, // G0       -> read as G2       (27)  right by coincidence
+    0.0, // G1       -> read as C_H_CG3  (28)  WRONG, should be 1.9
+    0.0, // G2       -> read as C_P_CG3  (29)  WRONG, should be 1.9
+    0.0, // G3       -> read as G3       (30)
+    0.0 // W        -> read as W        (31)
+#endif
 };
 
 const fl xs_vinardo_vdw_radii[] = {
-	2.0, // C_H
-	2.0, // C_P
-	1.7, // N_P
-	1.7, // N_D
-	1.7, // N_A
-	1.7, // N_DA
-	1.6, // O_P
-	1.6, // O_D
-	1.6, // O_A
-	1.6, // O_DA
-	2.0, // S_P
-	2.1, // P_P
-	1.5, // F_H
-	1.8, // Cl_H
-	2.0, // Br_H
-	2.2, // I_H
-	2.2, // Si
-	2.3, // At
-	1.2, // Met_D
-	2.0, // C_H_CG0
-	2.0, // C_P_CG0
-	2.0, // C_H_CG1
-	2.0, // C_P_CG1
-	2.0, // C_H_CG2
-	2.0, // C_P_CG2
-	2.0, // C_H_CG3
-	2.0, // C_P_CG3
-	0.0, // G0
-	0.0, // G1
-	0.0, // G2
-	0.0, // G3
-	0.0	 // W
+    2.0, // C_H
+    2.0, // C_P
+    1.7, // N_P
+    1.7, // N_D
+    1.7, // N_A
+    1.7, // N_DA
+    1.6, // O_P
+    1.6, // O_D
+    1.6, // O_A
+    1.6, // O_DA
+    2.0, // S_P
+    2.1, // P_P
+    1.5, // F_H
+    1.8, // Cl_H
+    2.0, // Br_H
+    2.2, // I_H
+    2.2, // Si
+    2.3, // At
+    1.2, // Met_D
+#ifdef VYNAX_FIX_MACROCYCLE_RADII
+    // One entry per XS_TYPE_* constant, in the constants' own order (#70).
+    2.0, // C_H_CG0  (19)
+    2.0, // C_P_CG0  (20)
+    0.0, // G0       (21)
+    2.0, // C_H_CG1  (22)
+    2.0, // C_P_CG1  (23)
+    0.0, // G1       (24)
+    2.0, // C_H_CG2  (25)
+    2.0, // C_P_CG2  (26)
+    0.0, // G2       (27)
+    2.0, // C_H_CG3  (28)
+    2.0, // C_P_CG3  (29)
+    0.0, // G3       (30)
+    0.0 // W        (31)
+#else
+    // Upstream's order: ring-closure carbons grouped, glue atoms after. The
+    // constants interleave them, so four types read another type's radius.
+    // Default: changing it changes docking output. See UPSTREAM.md (#70).
+    2.0, // C_H_CG0  -> read as C_H_CG0  (19)
+    2.0, // C_P_CG0  -> read as C_P_CG0  (20)
+    2.0, // C_H_CG1  -> read as G0       (21)  WRONG, should be 0.0
+    2.0, // C_P_CG1  -> read as C_H_CG1  (22)
+    2.0, // C_H_CG2  -> read as C_P_CG1  (23)
+    2.0, // C_P_CG2  -> read as G1       (24)  WRONG, should be 0.0
+    2.0, // C_H_CG3  -> read as C_H_CG2  (25)
+    2.0, // C_P_CG3  -> read as C_P_CG2  (26)
+    0.0, // G0       -> read as G2       (27)  right by coincidence
+    0.0, // G1       -> read as C_H_CG3  (28)  WRONG, should be 2.0
+    0.0, // G2       -> read as C_P_CG3  (29)  WRONG, should be 2.0
+    0.0, // G3       -> read as G3       (30)
+    0.0 // W        -> read as W        (31)
+#endif
 };
 
 inline fl xs_radius(sz t) {

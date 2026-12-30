@@ -91,6 +91,19 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- `VYNAX_FIX_MACROCYCLE_RADII` (CMake, **OFF by default**): builds the
+  macrocycle radius tables in the order their own `XS_TYPE_*` constants use.
+  Upstream writes the eight ring-closure carbons grouped and the four glue
+  atoms after, while the constants interleave them, so four types read another
+  type's van der Waals radius — `G0` and `G1` get a carbon's, `C_H_CG3` and
+  `C_P_CG3` get none. Those types are assigned to real atoms during macrocycle
+  docking and the radius feeds `optimal_distance`, which every scoring term is
+  built on. Exactly four values move and no others, verified by printing both
+  tables. Still present in `upstream/develop`. **The default is unchanged and
+  stays bit-identical** (`check-parity` and `check-determinism` pass); moving it
+  needs a paired macrocycle measurement that no available dataset permits, so
+  the option exists to make that measurement possible rather than to claim it
+  was made (#70).
 - **Fixed:** the binary no longer claims to be an AutoDock Vina release that
   does not exist. `git describe` follows Vynax's tags while the version string
   was hardcoded to upstream's name, so tagging Vynax v0.1.0 would have put

@@ -74,7 +74,8 @@ TEST(XsAtomTyping, RealAtomTypesHavePlausibleRadii) {
 	}
 }
 
-// THIS TEST PINS A BUG. It asserts what the code does, not what it should do.
+// THIS TEST PINS A BUG that is still the default. It asserts what the code
+// does, not what it should do.
 //
 // `xs_vdw_radii` is written in the order
 //
@@ -101,12 +102,44 @@ TEST(XsAtomTyping, RealAtomTypesHavePlausibleRadii) {
 // Vina scoring term is built on. So the values are reachable, and a macrocycle
 // result computed with them is not the result the parameters describe.
 //
-// Inherited from AutoDock Vina 1.2.7 — not introduced by Vynax, and
-// deliberately NOT fixed here: correcting it changes docking output, which
-// makes it a scientific change needing its own pull request and its own
-// evidence. Tracked separately. Until then this test exists so the behaviour
-// cannot change by accident, in either direction.
+// Inherited from AutoDock Vina 1.2.7 — not introduced by Vynax, and still
+// present in upstream/develop as of 2026-12-30.
+//
+// `VYNAX_FIX_MACROCYCLE_RADII=ON` builds the corrected order (#70). It is OFF
+// by default, so this test asserts the mis-assignment in a default build and
+// the corrected values in an opted-in one. Both branches are pinned on
+// purpose: the point is that neither order can change by accident, and that a
+// reader can see exactly which four values the option moves.
+//
+// The default does not move until somebody measures what correcting it does to
+// macrocycle docking. That needs a macrocycle dataset, and there is none.
 TEST(XsAtomTyping, MacrocycleRadiiAreMisassigned) {
+#ifdef VYNAX_FIX_MACROCYCLE_RADII
+	// The four the option moves.
+	EXPECT_EQ(xs_radius(XS_TYPE_G0), 0.0);
+	EXPECT_EQ(xs_radius(XS_TYPE_G1), 0.0);
+	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_C_H_CG3), 1.9);
+	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_C_P_CG3), 1.9);
+
+	// The ones that were already right, still right: a fix that moved these
+	// would be a different change from the one this option claims to make.
+	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_C_H_CG0), 1.9);
+	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_C_P_CG0), 1.9);
+	EXPECT_EQ(xs_radius(XS_TYPE_G2), 0.0);
+	EXPECT_EQ(xs_radius(XS_TYPE_G3), 0.0);
+	EXPECT_EQ(xs_radius(XS_TYPE_W), 0.0);
+
+	// Types 19 and 22 are the ones the grouped order pushed apart; check the
+	// whole interleaved run rather than only its ends.
+	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_C_H_CG1), 1.9);
+	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_C_P_CG1), 1.9);
+	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_C_H_CG2), 1.9);
+	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_C_P_CG2), 1.9);
+
+	EXPECT_EQ(xs_vinardo_radius(XS_TYPE_G0), 0.0);
+	EXPECT_DOUBLE_EQ(xs_vinardo_radius(XS_TYPE_C_H_CG3), 2.0);
+	return;
+#endif
 	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_G0), 1.9);       // should be 0.0
 	EXPECT_DOUBLE_EQ(xs_radius(XS_TYPE_G1), 1.9);       // should be 0.0
 	EXPECT_EQ(xs_radius(XS_TYPE_C_H_CG3), 0.0);         // should be 1.9

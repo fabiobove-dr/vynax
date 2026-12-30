@@ -111,6 +111,13 @@ add_library(vynax_core STATIC
 )
 add_library(vynax::core ALIAS vynax_core)
 
+# PUBLIC: atom_constants.h is a header, so every translation unit that includes
+# it must agree. A binary half-built with the correction would be neither
+# engine, and nothing downstream could tell.
+if(VYNAX_FIX_MACROCYCLE_RADII)
+    target_compile_definitions(vynax_core PUBLIC VYNAX_FIX_MACROCYCLE_RADII)
+endif()
+
 target_include_directories(vynax_core PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/lib>"
 )
@@ -194,6 +201,10 @@ endif()
 
 message(STATUS "")
 message(STATUS "  Vynax ${PROJECT_VERSION} (engine ${VYNAX_VERSION_STRING})")
+if(VYNAX_FIX_MACROCYCLE_RADII)
+    message(STATUS "  macrocycle radii: CORRECTED -- this binary does not reproduce "
+                   "AutoDock Vina 1.2.7 on macrocycles (#70)")
+endif()
 message(STATUS "  ---------------------------------------------")
 message(STATUS "  Build type      : ${CMAKE_BUILD_TYPE}")
 message(STATUS "  Compiler        : ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
