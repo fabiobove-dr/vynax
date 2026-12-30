@@ -44,6 +44,21 @@ option(VYNAX_BUILD_TESTS "Build the test suites" OFF)
 
 option(VYNAX_COVERAGE "Instrument for coverage. Do not benchmark a coverage build." OFF)
 
+# Four XS atom types used in macrocycle docking read another type's van der
+# Waals radius, because upstream's radius tables are written in a different
+# order from the constants that index them (#70). ON builds the corrected
+# order.
+#
+# OFF by default, and it must stay that way until somebody measures what the
+# correction does: a paired before/after run on a macrocycle dataset, with
+# non-macrocycle complexes verified bit-identical and failures counted. No such
+# dataset is available. The option exists so that measurement becomes possible,
+# not to suggest it has been made -- an ON build is a different engine, and the
+# benchmark framework will tell the two apart by the binary's SHA-256.
+option(VYNAX_FIX_MACROCYCLE_RADII
+       "Index the macrocycle radius tables by their own constants (#70). Changes docking output."
+       OFF)
+
 set(VYNAX_SANITIZER "none" CACHE STRING
     "Sanitizer: none, address, undefined, address+undefined, thread, memory")
 set_property(CACHE VYNAX_SANITIZER PROPERTY STRINGS

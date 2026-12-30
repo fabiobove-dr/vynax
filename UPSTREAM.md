@@ -141,6 +141,7 @@ before being written, and neither is fixed there.
 | `src/main/main.cpp` | The six search-space parameters are initialised and validated before use | Yes, invalid input only | #93 |
 | `src/main/main.cpp` | Version line names Vynax and records the upstream baseline, instead of prefixing upstream's name to Vynax's `git describe` | Yes, the version line only | #99 |
 | `src/split/split.cpp` | Same, for `vina_split` | Yes, the version line only | #99 |
+| `src/lib/atom_constants.h` | Both radius tables can be built in their constants' order behind `VYNAX_FIX_MACROCYCLE_RADII`; **OFF by default, so the default build is unchanged** | No, unless the option is ON | #100 |
 | `build/makefile_common` | Defines `UPSTREAM_VERSION`, so the upstream makefile build reports the same identity as the CMake build | Yes, the version line only | #99 |
 
 Both removed files are preserved in git history at the baseline commit, and
@@ -149,6 +150,31 @@ turns out to be worth adopting.
 
 Every entry here must correspond to a file carrying the modification notice
 described in `NOTICE`.
+
+### Optional divergence
+
+`VYNAX_FIX_MACROCYCLE_RADII` is the only build option that changes what the
+engine computes. It is OFF by default and the default build reproduces
+AutoDock Vina 1.2.7 exactly; an ON build does not, on macrocycles.
+
+Four XS atom types read another type's van der Waals radius, because upstream's
+radius tables are written in a different order from the `XS_TYPE_*` constants
+that index them. Exactly four values move, and no others:
+
+| Type | Index | Default | Corrected |
+|---|---|---|---|
+| `XS_TYPE_G0` | 21 | 1.9 / 2.0 | 0.0 |
+| `XS_TYPE_G1` | 24 | 1.9 / 2.0 | 0.0 |
+| `XS_TYPE_C_H_CG3` | 28 | 0.0 | 1.9 / 2.0 |
+| `XS_TYPE_C_P_CG3` | 29 | 0.0 | 1.9 / 2.0 |
+
+Checked against `upstream/develop` on 2026-12-30: **not fixed there either.**
+
+The default does not move until somebody measures what correcting it does to
+macrocycle docking -- a paired before/after run on a macrocycle dataset, with
+non-macrocycle complexes verified bit-identical and failures counted. No such
+dataset is available, so the option exists to make that measurement possible,
+not to claim it was made.
 
 ### Added files
 
