@@ -91,6 +91,20 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Matched-cost and matched-quality comparison (`benchmarks/analysis/frontier.py`).
+  **The fastest low-quality run cannot win a matched-quality comparison**: an
+  engine whose measured points never reach the target returns `Unreachable`
+  rather than its cheapest point. No extrapolation beyond measured support —
+  a budget grid produces points, not a curve, and a target outside the
+  observed range is reported as unreachable with the range attached. Cost is
+  always measured, never a requested parameter, since `--exhaustiveness` and
+  `ga_num_evals` are settings of different searches. Wall and CPU time are
+  distinct, and cold setup, warm reuse and end-to-end are never summed.
+  Overlapping intervals decide nothing (#62).
+- Experiment configurations gained `order_seed`, which interleaves the job
+  order reproducibly. The fixed order runs each condition's repetitions
+  together, so drift over a long timing campaign is charged to whatever ran
+  late rather than spread across everything (#62).
 - AutoDock4 and AutoGrid4 adapters (`benchmarks/engines/autodock4.py`), driven
   as **external executables only** — GPL-2.0, never incorporated, located on
   the host. AutoGrid4 and AutoDock4 run as two separately timed steps (`maps`

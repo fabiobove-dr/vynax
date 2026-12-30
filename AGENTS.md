@@ -409,6 +409,14 @@ or `inconclusive`. Two rules it enforces that are easy to get wrong by hand:
   absence of evidence. Reporting it as equivalence claims a measurement
   nobody made.
 
+Neither answers "which engine is faster", which is not a question until you
+say at what quality. `benchmarks/analysis/frontier.py` compares at matched
+cost and at matched quality, and refuses to extrapolate beyond the budget grid
+that was actually run; an engine that never reached the target does not win by
+being quick. Long timing campaigns should set `order_seed` in the
+configuration so drift does not land on whatever ran late. See
+[`docs/matched-comparison.md`](docs/matched-comparison.md).
+
 There is no default margin, and there will not be one: it is a judgement
 about the endpoint. Declare it in the pull request before running the
 comparison, not after seeing it.
