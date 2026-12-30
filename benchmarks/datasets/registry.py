@@ -47,6 +47,10 @@ class CommercialUse(str, Enum):
     REQUIRES_AGREEMENT = "requires_agreement"
     UNREVIEWED = "unreviewed"
     PROHIBITED = "prohibited"
+    #: Somebody looked and found no licence at all. Worse than UNREVIEWED,
+    #: not better: the question has been asked and has no answer, so nobody
+    #: can later discover a permission that was simply overlooked.
+    UNCLEAR = "unclear"
 
 
 class VerifyStatus(str, Enum):

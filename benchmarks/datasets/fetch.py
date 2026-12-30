@@ -22,6 +22,18 @@ USER_AGENT = "vynax-benchmark/1 (+https://github.com/fabiobove-dr/vynax)"
 
 
 def fetch(dataset: Dataset, acknowledge_unreviewed: bool = False) -> Path:
+    if dataset.commercial_use is CommercialUse.UNCLEAR:
+        # Not offered an acknowledgement flag on purpose. UNREVIEWED means
+        # nobody has looked yet, and a researcher can reasonably proceed at
+        # their own risk; UNCLEAR means somebody looked and found no licence,
+        # which no flag here can repair.
+        raise SystemExit(
+            f"'{dataset.name}': licence reviewed, and there is none.\n"
+            f"  {dataset.licence}\n"
+            f"\nA copyright notice without a grant permits nothing by default.\n"
+            f"Ask the maintainers for written terms before using it in anything\n"
+            f"that will be published or sold."
+        )
     if dataset.commercial_use is CommercialUse.UNREVIEWED and not acknowledge_unreviewed:
         raise SystemExit(
             f"'{dataset.name}' has no licence review.\n\n"
