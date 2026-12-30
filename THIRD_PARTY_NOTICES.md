@@ -108,6 +108,20 @@ If you believe something here is wrong, incomplete, or that Vynax is
 distributing something it should not, open an issue with the `license` label,
 or follow `SECURITY.md` if you would rather report privately.
 
+## AutoDock4 and AutoGrid4
+
+Driven by `benchmarks/engines/autodock4.py` as **separate executables** over
+their documented parameter-file interface. They are GPL-2.0.
+
+No AutoDock4 or AutoGrid4 source is in this repository, and none is
+redistributed. The adapter writes a GPF and a DPF, runs the two binaries it
+finds on the host, and reads the DLG they produce. That process boundary is
+what allows Vynax to compare itself against AutoDock4 while remaining
+Apache-2.0; porting a routine out of AutoDock4 into `src/` would be a
+licensing incident, and a test asserts that none has been.
+
+Obtain them from <https://autodock.scripps.edu/>.
+
 ## Benchmark analysis dependencies
 
 Python packages used by the benchmark framework and development tooling. None

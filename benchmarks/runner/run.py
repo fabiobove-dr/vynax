@@ -25,6 +25,21 @@ from runner.adapter import Adapter, Job, Outcome, Result
 from runner.measure import execute, perf_counters, perf_wrap
 from runner.results import Reconciliation, ResultStore
 
+#: How each resource combines across the steps of one attempt. Summing a peak
+#: would report a peak that never happened; taking the maximum of CPU time
+#: would hide the cost of every step but the dearest.
+_RESOURCE_MAX = ("max_rss_kb",)
+
+
+def _merge_resources(into: dict[str, float], new: dict[str, float]) -> dict[str, float]:
+    merged = dict(into)
+    for key, value in new.items():
+        if key in _RESOURCE_MAX:
+            merged[key] = max(merged.get(key, 0.0), value)
+        else:
+            merged[key] = merged.get(key, 0.0) + value
+    return merged
+
 
 def attempt_directory(workdir: Path, job: Job) -> Path:
     """This job's own directory, guaranteed empty.
@@ -64,32 +79,67 @@ def run_job(
     adapter.prepare(job, workdir)
     timings["prepare"] = round(time.perf_counter() - started, 4)
 
-    command = adapter.command(job, workdir)
+    steps = adapter.steps(job, workdir)
     perf_output = workdir / "perf.csv"
-    if use_perf:
-        command = perf_wrap(command, perf_output)
+    remaining = float(timeout)
+    engine_seconds = 0.0
+    execution = None
 
-    execution = execute(command, workdir, timeout)
-    timings["engine"] = execution.wall_seconds
-    resources = dict(execution.resources)
+    for index, (step_name, command) in enumerate(steps):
+        if use_perf and index == len(steps) - 1:
+            # Only the last step is wrapped. Running perf over map generation
+            # as well would mix two profiles into one file.
+            command = perf_wrap(command, perf_output)
+
+        execution = execute(command, workdir, max(1, int(remaining)))
+        engine_seconds += execution.wall_seconds
+        remaining -= execution.wall_seconds
+        if len(steps) > 1:
+            timings[step_name] = execution.wall_seconds
+        resources = _merge_resources(resources, execution.resources)
+
+        if execution.error is not None:
+            timings["engine"] = round(engine_seconds, 4)
+            return (
+                Result(
+                    outcome=Outcome.CRASH,
+                    detail=f"{step_name}: {execution.error}" if len(steps) > 1 else execution.error,
+                ),
+                timings,
+                resources,
+            )
+
+        if execution.timed_out:
+            # A timeout is its own outcome. Collapsing it into "failed" loses
+            # the one thing it says that a crash does not: the engine was
+            # still working, and a longer budget might have produced a pose.
+            timings["engine"] = round(engine_seconds, 4)
+            detail = f"exceeded {timeout}s"
+            if len(steps) > 1:
+                detail = f"{detail} during {step_name}"
+            return (Result(outcome=Outcome.TIMEOUT, detail=detail), timings, resources)
+
+        if execution.returncode not in (0, None) and index < len(steps) - 1:
+            # A failed earlier step must not be followed by the next one: the
+            # docking would run against maps that were never written, and
+            # whatever it produced would look like an engine result.
+            timings["engine"] = round(engine_seconds, 4)
+            return (
+                Result(
+                    outcome=Outcome.CRASH,
+                    returncode=execution.returncode,
+                    detail=f"{step_name} exited {execution.returncode}; later steps were not run",
+                ),
+                timings,
+                resources,
+            )
+
+    timings["engine"] = round(engine_seconds, 4)
     if use_perf:
         # perf's own cost lands in these counters too. It is reported as a
         # separate block rather than subtracted, because a correction nobody
         # can check is worse than a number everybody knows is inclusive.
         resources.update(perf_counters(perf_output))
-
-    if execution.error is not None:
-        return (Result(outcome=Outcome.CRASH, detail=execution.error), timings, resources)
-
-    if execution.timed_out:
-        # A timeout is its own outcome. Collapsing it into "failed" loses the
-        # one thing it says that a crash does not: the engine was still
-        # working, and a longer budget might have produced a pose.
-        return (
-            Result(outcome=Outcome.TIMEOUT, detail=f"exceeded {timeout}s"),
-            timings,
-            resources,
-        )
 
     started = time.perf_counter()
     result = adapter.parse(job, workdir, execution.returncode, execution.stdout, execution.stderr)

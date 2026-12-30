@@ -73,6 +73,7 @@ nav:
       - Benchmark framework: benchmarking.md
       - Scientific metrics: metrics.md
       - Benchmark reports: reports.md
+      - AutoDock4 reference: autodock4.md
       - Telling a difference from noise: statistics.md
       - Datasets: datasets.md
       - Known limitations: limitations.md

@@ -91,6 +91,20 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- AutoDock4 and AutoGrid4 adapters (`benchmarks/engines/autodock4.py`), driven
+  as **external executables only** — GPL-2.0, never incorporated, located on
+  the host. AutoGrid4 and AutoDock4 run as two separately timed steps (`maps`
+  and `docking`), because a docking speed-up that doubles map generation is not
+  a speed-up. Both of AutoDock4's seeds are fixed, since its default
+  `seed pid time` makes every run irreproducible. Vina's `--exhaustiveness` is
+  deliberately **not** translated into AutoDock4's GA parameters: there is no
+  principled conversion, so each engine runs at its published defaults and
+  equal-effort comparison is done at equal wall-clock time where it can be
+  seen. The adapter reports `adapter_validated: false` in every manifest until
+  a published AutoDock4 result has been reproduced with it (#20).
+- The adapter contract gained an optional `steps()`, so an engine that needs
+  more than one process has each timed under its own name. Single-process
+  adapters are unchanged.
 - Benchmark reports (`benchmarks/reports/`): `make report` produces JSON, CSV,
   a self-contained HTML report and the history dashboard from a results
   directory, with full provenance in all three formats. The **CSV repeats its

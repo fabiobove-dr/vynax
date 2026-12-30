@@ -203,8 +203,10 @@ benchmark-full: ## Release-grade benchmark, dedicated runner only
 	$(call pending,benchmark-full,M2 — the report layer, issue #26)
 benchmark-vina: ## Benchmark upstream AutoDock Vina 1.2.7
 	$(call pending,benchmark-vina,M2 — a fetchable dataset, issue #21)
-benchmark-ad4: ## Benchmark AutoDock4
-	$(call pending,benchmark-ad4,M2 — issue #20)
+benchmark-ad4: ## Benchmark AutoDock4 (needs autodock4 and autogrid4 on PATH)
+	@python3 benchmarks/runner/cli.py run \
+		--config "$(or $(CONFIG),benchmarks/configurations/smoke.yaml)" \
+		--engine autodock4
 benchmark-compare: ## Is the difference between two runs real? REFERENCE=dir CANDIDATE=dir [MARGIN=endpoint=value]
 	@if [ -z "$(REFERENCE)" ] || [ -z "$(CANDIDATE)" ]; then \
 		echo "benchmark-compare compares two finished runs. Give it both:" >&2; \

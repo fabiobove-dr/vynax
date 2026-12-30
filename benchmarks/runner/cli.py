@@ -45,11 +45,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         # would otherwise produce a column of failures that reads as the
         # engine performing badly.
         print(
-            f"engine '{args.engine}' is not available: no binary at "
-            f"{getattr(adapter, 'binary', '?')}",
+            f"engine '{args.engine}' is not available.\n{adapter.why_unavailable()}",
             file=sys.stderr,
         )
-        print("build it, or pass --binary", file=sys.stderr)
         return 2
 
     absent = experiment.missing_inputs()
@@ -148,10 +146,22 @@ def cmd_engines(args: argparse.Namespace) -> int:
     print("Engines the runner can drive. An adapter is a class in")
     print("benchmarks/engines/; adding one does not touch the runner.")
     print()
-    for name in ("vynax", "vynax-vinardo", "vina-1.2.7"):
+    for name in ("vynax", "vynax-vinardo", "vina-1.2.7", "autodock4"):
         adapter = build(name, REPO_ROOT)
         mark = "available" if adapter.available() else "not built"
-        print(f"  {name:16s} {mark:12s} {getattr(adapter, 'binary', '')}")
+        where = getattr(adapter, "binary", None)
+        if where is None:  # an adapter that needs more than one executable
+            where = " + ".join(
+                str(getattr(adapter, attribute))
+                for attribute in ("autogrid", "autodock")
+                if getattr(adapter, attribute, None) is not None
+            )
+        print(f"  {name:16s} {mark:12s} {where}")
+
+    print()
+    print("AutoDock4 and AutoGrid4 are GPL-2.0. They are located on the host and")
+    print("run as separate processes; no AutoDock4 source is in this repository,")
+    print("and that boundary is what keeps the Vynax engine Apache-2.0.")
     return 0
 
 

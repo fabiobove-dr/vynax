@@ -11,6 +11,7 @@ from pathlib import Path
 
 from runner.adapter import Adapter
 
+from engines.autodock4 import AutoDock4Adapter
 from engines.vina import VinaAdapter
 
 # Where a built binary might be, in the order worth trying. The runner works
@@ -41,7 +42,15 @@ def build(engine: str, repo_root: Path, binary: Path | None = None) -> Adapter:
                 )
         return VinaAdapter(name=engine, binary=binary, scoring=scoring)
 
+    if engine.startswith(("autodock4", "ad4")):
+        # Located on the host, never bundled: AutoDock4 and AutoGrid4 are
+        # GPL-2.0 and are run as separate processes. `binary` names AutoDock4;
+        # AutoGrid4 is looked for beside it, then on PATH.
+        autodock = binary or "autodock4"
+        autogrid = Path(binary).with_name("autogrid4") if binary else "autogrid4"
+        return AutoDock4Adapter(name=engine, autodock=autodock, autogrid=autogrid)
+
     raise SystemExit(
-        f"no adapter for engine '{engine}'. Known prefixes: vynax, vina. "
+        f"no adapter for engine '{engine}'. Known prefixes: vynax, vina, autodock4. "
         f"Adding one means writing an adapter in benchmarks/engines/."
     )
