@@ -156,14 +156,36 @@ datasets:
       archive: null
     version: null
     sha256: null
-    licence: null
-    commercial_use: unreviewed
-    licence_reviewed: null
+    licence: >-
+      No licence grant found. https://dude.docking.org/terms carries only
+      "Copyright 2009-2024 The Irwin Lab and the UC Regents", and the homepage
+      says the database is "free to use" in prose. Prose is not a grant, and a
+      copyright notice without one permits nothing by default.
+    licence_evidence: >-
+      https://dude.docking.org/terms was read on 2026-12-30 and its entire
+      substantive content is the line "Copyright 2009-2024 The Irwin Lab and
+      the UC Regents". No licence, no grant, no permitted-use statement. The
+      homepage separately says the database is "free to use", which is prose
+      on a web page and not a grant. A web search for DUD-E licence terms
+      returned the same two sources and nothing stronger.
+
+      `unclear` rather than `unreviewed`: somebody looked. That matters,
+      because it means nobody can later find a permission that was simply
+      overlooked -- the question was asked and has no answer. Resolving it
+      needs written terms from the Irwin Lab, not another search.
+    commercial_use: unclear
+    licence_reviewed: "2026-12-30"
     split: development
     notes: >-
-      Known decoy bias: decoys are property-matched but topologically distinct,
-      which inflates enrichment. Any report using it must say so. Recorded here
-      rather than omitted, because a reader will ask why it is missing.
+      The screening set for #64, and the review's answer was "there is no
+      licence". That is a finding, not a blocker to record it: a reader will
+      ask why the obvious screening benchmark is missing, and "we looked, and
+      the terms page grants nothing" is the answer.
+
+      Known decoy bias on top of that: decoys are property-matched but
+      topologically distinct, which inflates enrichment. Any report using it
+      must say so. The authors have since published DUDE-Z partly for this
+      reason.
 
 # ── Cross-dataset overlap ─────────────────────────────────────────────────────
 #

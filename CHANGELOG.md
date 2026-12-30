@@ -91,6 +91,23 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Virtual screening enrichment (`benchmarks/scientific/screening.py`): EF at
+  declared fractions, ROC AUC, average precision, precision/recall at a budget,
+  macro-averaged per target. **Tie-aware throughout.** Docking scores are
+  reported to two decimals, so a large library produces large tied groups, and
+  sorting them puts the input file's layout at the top of the ranking — a
+  failure that is silent, reproducible and flattering. Every metric is
+  permutation invariant, and enrichment reports an optimistic and a pessimistic
+  bound rather than a midpoint, because when they differ the ranking does not
+  determine the metric. Failed runs stay in the denominator ranked last,
+  unlabelled compounds are excluded and counted rather than treated as decoys,
+  duplicate compound IDs are refused, one-class targets are undefined rather
+  than zero, and no API selects anything by label (#64).
+- DUD-E licence review: <https://dude.docking.org/terms> grants nothing — it
+  carries only a copyright line, and the homepage's "free to use" is prose.
+  Recorded as `commercial_use: unclear`, a new state distinct from
+  `unreviewed` because somebody looked, and `dataset fetch` refuses it with no
+  override flag.
 - Cross-dataset split audit (`benchmarks/datasets/leakage.py`). Different
   archives hold the same structure under different identifiers, so a complex
   can be in development in one dataset and holdout in another with nothing
