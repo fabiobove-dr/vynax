@@ -11,6 +11,7 @@ the electricity.
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -65,6 +66,26 @@ class Experiment:
     timeout_seconds: int
     complexes: list[ComplexSpec] = field(default_factory=list)
     source_path: Path | None = None
+    #: Shuffle the job order deterministically from this seed.
+    #:
+    #: The fixed order runs every repetition of a condition together: a
+    #: complex's seeds are adjacent, and each seed's thread counts are
+    #: adjacent within them. Any drift over the run -- the machine warming
+    #: up, another process arriving, thermal throttling -- is therefore
+    #: charged to whichever complexes and settings happened to run late,
+    #: rather than spread across all of them. In a long timing campaign that
+    #: turns a property of the machine into an apparent property of an
+    #: engine or a setting.
+    #:
+    #: Interleaving spreads each condition across the whole run so drift
+    #: becomes noise in every condition instead of a bias in one. It stays
+    #: reproducible because the shuffle is seeded and the seed is recorded in
+    #: the manifest: a run that reorders between invocations cannot be
+    #: compared with itself.
+    #:
+    #: Off by default: it changes the order of existing experiments, and a
+    #: configuration should say when its numbers are timings.
+    order_seed: int | None = None
 
     @classmethod
     def load(cls, path: Path, repo_root: Path) -> Experiment:
@@ -110,6 +131,7 @@ class Experiment:
             dataset=raw["dataset"],
             dataset_version=str(raw["dataset_version"]),
             seeds=[int(s) for s in raw["seeds"]],
+            order_seed=(None if raw.get("order_seed") is None else int(raw["order_seed"])),
             exhaustiveness=int(raw.get("exhaustiveness", 8)),
             cpus=_cpu_counts(raw.get("cpu", 1), path),
             timeout_seconds=int(raw.get("timeout_seconds", 3600)),
@@ -118,11 +140,15 @@ class Experiment:
         )
 
     def jobs(self) -> list[Job]:
-        """Every (complex, seed, cpu count) triple, in a fixed order.
+        """Every (complex, seed, cpu count) triple, in a reproducible order.
 
         Fixed because the order must not depend on dictionary iteration or on
         the filesystem: a run that reorders between invocations cannot be
         compared with itself.
+
+        With `order_seed` set the order is shuffled instead -- still
+        reproducibly, from that seed -- so that drift over a long run does not
+        land on one condition. See `order_seed`.
         """
         found = []
         for spec in self.complexes:
@@ -140,6 +166,12 @@ class Experiment:
                             cpu=cpu,
                         )
                     )
+
+        if self.order_seed is not None:
+            # Seeded, so the order is recorded rather than arbitrary. Random
+            # is used directly rather than shuffling in place with the global
+            # generator, which other code could have reseeded.
+            random.Random(self.order_seed).shuffle(found)
         return found
 
     def missing_inputs(self) -> list[str]:
@@ -158,6 +190,7 @@ class Experiment:
             "dataset": self.dataset,
             "dataset_version": self.dataset_version,
             "seeds": self.seeds,
+            "order_seed": self.order_seed,
             "exhaustiveness": self.exhaustiveness,
             "cpu": self.cpus,
             "timeout_seconds": self.timeout_seconds,
