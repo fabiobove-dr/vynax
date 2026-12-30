@@ -173,7 +173,7 @@ make benchmark-verify   # verify fetched datasets; an unverified one fails
 make benchmark-quick    # fast signal, PR-sized
 make benchmark-full     # release-grade, dedicated runner only
 make benchmark-vina     # upstream reference
-make benchmark-ad4      # AutoDock4 reference
+make benchmark-ad4      # AutoDock4 reference, external GPL binaries on the host
 make benchmark-compare
 make benchmark-performance
 make benchmark-accuracy
@@ -316,6 +316,13 @@ improves RMSD while degrading validity, that is a regression.
 ## 8. Licensing rules
 
 Vynax is Apache-2.0 and must stay that way.
+
+AutoDock4 is driven by `benchmarks/engines/autodock4.py` as two separately
+timed external processes (`maps`, `docking`). It reports
+`adapter_validated: false` until somebody reproduces a published AutoDock4
+result with it; see [`docs/autodock4.md`](docs/autodock4.md), which also
+records why Vina's `--exhaustiveness` is deliberately not translated into
+AutoDock4's GA parameters.
 
 **Never copy GPL-licensed source into this repository.** AutoDock4, AutoGrid4,
 Open Babel and the GPL tooling are invoked as **separate executables** over

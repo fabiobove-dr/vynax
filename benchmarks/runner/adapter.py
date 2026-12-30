@@ -116,6 +116,20 @@ class Adapter(abc.ABC):
         code. The binary hash is the part that cannot be argued with.
         """
 
+    def steps(self, job: Job, workdir: Path) -> list[tuple[str, list[str]]]:
+        """The processes this engine needs, in order, each timed separately.
+
+        Most engines are one process and inherit this. AutoDock4 is not: it
+        needs AutoGrid4 to build its maps first, and folding that into the
+        docking time would make the comparison meaningless -- a 2x speed-up in
+        docking that doubles map generation is not a speed-up.
+
+        The name of each step becomes a timing key, so `maps` and `docking`
+        appear beside `prepare` and `parse` in every result row rather than
+        being summed into one figure nobody can decompose afterwards.
+        """
+        return [("engine", self.command(job, workdir))]
+
     @abc.abstractmethod
     def command(self, job: Job, workdir: Path) -> list[str]:
         """The argument vector to run for this job."""
