@@ -25,6 +25,9 @@ sys.path.insert(0, str(REPO_ROOT / "benchmarks"))
 from datasets import registry as dataset_registry  # noqa: E402
 from datasets.fetch import fetch as fetch_dataset  # noqa: E402
 from engines.registry import build  # noqa: E402
+from reports import history as report_history  # noqa: E402
+from reports import html as report_html  # noqa: E402
+from reports.build import load as load_report  # noqa: E402
 
 from runner.config import Experiment  # noqa: E402
 from runner.measure import perf_available  # noqa: E402
@@ -530,6 +533,47 @@ def cmd_dataset_record_checksum(args: argparse.Namespace) -> int:
     return 0
 
 
+# ── reports ───────────────────────────────────────────────────────────────────
+
+DEFAULT_HISTORY = Path(__file__).resolve().parents[1] / "history.jsonl"
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    report = load_report(args.results)
+    output = Path(args.output)
+    output.mkdir(parents=True, exist_ok=True)
+
+    written = [
+        report.write_json(output / "report.json"),
+        report.write_csv(output / "results.csv"),
+        report_html.write(report, output / "report.html"),
+    ]
+
+    attempted, succeeded = report.attempted(), report.succeeded()
+    print(f"{report.identity()['experiment']} · {report.identity()['engine']}")
+    print(f"  {succeeded} of {attempted} attempts succeeded")
+    for outcome, count in sorted(report.failures().items(), key=lambda item: -item[1]):
+        print(f"    {outcome}: {count}")
+
+    if not args.no_history:
+        entry = report_history.entry_from(report)
+        added = report_history.append(entry, Path(args.history))
+        entries = report_history.read(Path(args.history))
+        written.append(report_history.write(entries, output / "history.html"))
+        if not added:
+            print("  this run was already in the history; not recorded twice")
+        if len(entries) < report_history.MINIMUM_FOR_A_LINE:
+            print(
+                f"  history has {len(entries)} run(s): the dashboard shows points without"
+                f" a trend line, because no trend has been measured"
+            )
+
+    print()
+    for path in written:
+        print(f"  {path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="vynax-bench",
@@ -583,6 +627,22 @@ def main(argv: list[str] | None = None) -> int:
         "Declare it before reading the results, not after.",
     )
     compare.set_defaults(func=cmd_compare)
+
+    report = sub.add_parser("report", help="JSON, CSV and HTML from a results directory")
+    report.add_argument(
+        "--results", required=True, type=Path, help="a results directory produced by `run`"
+    )
+    report.add_argument("--output", required=True, type=Path)
+    report.add_argument(
+        "--history",
+        default=DEFAULT_HISTORY,
+        type=Path,
+        help="the history file the dashboard is drawn from",
+    )
+    report.add_argument(
+        "--no-history", action="store_true", help="do not record this run in the history"
+    )
+    report.set_defaults(func=cmd_report)
 
     dataset = sub.add_parser("dataset", help="the benchmark dataset registry")
     dataset_sub = dataset.add_subparsers(dest="dataset_command", required=True)

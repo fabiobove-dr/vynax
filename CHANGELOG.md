@@ -91,6 +91,15 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- Benchmark reports (`benchmarks/reports/`): `make report` produces JSON, CSV,
+  a self-contained HTML report and the history dashboard from a results
+  directory, with full provenance in all three formats. The **CSV repeats its
+  identifying columns on every row**, because a `#` preamble does not survive a
+  spreadsheet or a copy-paste. Plotly is inlined rather than loaded from a CDN,
+  so a report opens offline years later. The dashboard **draws no trend line
+  below three recorded runs** and says how many it is showing; with none it
+  renders a page saying it is not a result. Runs are keyed by the engine
+  binary's SHA-256, not its version string (#26).
 - Scientific metric layer (`benchmarks/scientific/`): symmetry-corrected,
   fixed-frame heavy-atom pose RMSD; success rates at 1.0, 2.0 and 2.5 Å with
   Wilson confidence intervals; top-N using the engine's own ranking; Spearman,

@@ -186,7 +186,7 @@ make profile-memory
 make docs               # MkDocs + Doxygen; --strict, broken links fail
 make docs-serve
 make dist               # assemble a release, dry run; refuses one it cannot justify
-make report
+make report             # JSON, CSV, HTML and the dashboard from a results directory
 ```
 
 Every one of these targets exists. The ones whose milestone has not landed
@@ -408,6 +408,28 @@ comparison, not after seeing it.
 
 See [`docs/statistics.md`](docs/statistics.md) for the protocol and its
 assumptions.
+
+A result nobody can read is a result nobody will check.
+`make report RESULTS=… OUTPUT=…` turns a results directory into
+`report.json`, `results.csv`, a self-contained `report.html` and the
+`history.html` dashboard. Three things it does that are easy to get wrong by
+hand, described in [`docs/reports.md`](docs/reports.md):
+
+- **The CSV repeats its provenance on every row.** A `#` preamble does not
+  survive a spreadsheet or a copy-paste; a column does. A row that has escaped
+  its file still names the engine binary, the dataset version and the seed.
+- **Plotly is inlined, not loaded from a CDN.** A report that needs the network
+  to render is not evidence of anything once the CDN moves.
+- **The dashboard draws no trend line below three runs**, and with none says
+  so rather than showing an empty chart. A line between two dots looks like a
+  direction; it is not one. Runs are keyed by the engine binary's SHA-256, not
+  its version string, because two builds of the same tag are not the same
+  engine.
+
+The dashboard is built with the site from `benchmarks/history.jsonl`, which is
+committed when a real run is published. It is deliberately not seeded with a
+smoke run: a dashboard showing one as though it were a benchmark is worse than
+one showing nothing.
 
 `make benchmark-quick` is for pull requests. `make benchmark-full` runs on
 dedicated, isolated runners only: never run code from an unverified public

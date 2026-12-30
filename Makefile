@@ -248,5 +248,7 @@ docs-serve: ## Build the documentation site and serve it on localhost:8000
 dist: ## Assemble a release (dry run; pass VERSION=vX.Y.Z)
 	@bash scripts/release.sh $(if $(VERSION),--version $(VERSION))
 
-report: ## Build the benchmark report
-	$(call pending,report,M2 — issue #26)
+report: ## Build the benchmark report from RESULTS into OUTPUT
+	@python3 benchmarks/runner/cli.py report \
+		--results "$(or $(RESULTS),benchmarks/results/smoke-vynax)" \
+		--output "$(or $(OUTPUT),build/report)"
