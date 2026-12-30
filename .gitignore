@@ -48,3 +48,7 @@ dist/
 build/release/
 benchmarks/results/
 benchmarks/data/
+
+# Generated benchmark reports and the dashboard page built from the history.
+build/report/
+docs/benchmarks/

@@ -61,6 +61,25 @@ HTML
 fi
 
 echo
+echo "═══ benchmark dashboard ═══"
+# Generated from the recorded history, not from whatever happens to be in a
+# results directory. With no history it renders an empty page that says so:
+# a dashboard showing a smoke run as though it were a benchmark would be
+# worse than one showing nothing.
+mkdir -p docs/benchmarks
+python3 - <<'DASH'
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "benchmarks")
+from reports import history
+
+entries = history.read(Path("benchmarks/history.jsonl"))
+history.write(entries, Path("docs/benchmarks/index.html"))
+print(f"dashboard: {len(entries)} recorded run(s)")
+DASH
+
+echo
 echo "═══ site ═══"
 # --strict turns a broken internal link into a build failure. A documentation
 # site whose own links are wrong undermines the thing it exists to support.
