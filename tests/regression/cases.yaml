@@ -1,0 +1,144 @@
+# The regression case set.
+#
+# Diverse enough to exercise every code path whose output a change could move,
+# small enough to finish in minutes. Each case fixes its seed, because a case
+# without one measures the weather.
+#
+# `cpu` is pinned per case. Results must not depend on thread count -- that is
+# `make check-determinism`'s job -- but a regression baseline that drifted with
+# the runner's core count would fail for the wrong reason.
+
+defaults:
+  cpu: 4
+  exhaustiveness: 4
+
+cases:
+  # ── Vina scoring, rigid receptor ───────────────────────────────────────────
+  - id: basic-vina-s42
+    receptor: example/basic_docking/solution/1iep_receptor.pdbqt
+    ligand: example/basic_docking/solution/1iep_ligand.pdbqt
+    box: example/basic_docking/solution/1iep_receptor.box.txt
+    seed: 42
+  - id: basic-vina-s7
+    like: basic-vina-s42
+    seed: 7
+  - id: basic-vina-s12345
+    like: basic-vina-s42
+    seed: 12345
+  - id: basic-vina-exh8
+    like: basic-vina-s42
+    seed: 42
+    exhaustiveness: 8
+  # Same case at one thread and at four. The two baselines must be identical to
+  # each other as well as to themselves: if they ever diverge, the engine has
+  # become thread-dependent, which is a bug and not a tolerance question.
+  - id: basic-vina-cpu1
+    like: basic-vina-s42
+    cpu: 1
+  - id: basic-vina-cpu8
+    like: basic-vina-s42
+    cpu: 8
+
+  # ── Vinardo ────────────────────────────────────────────────────────────────
+  - id: basic-vinardo-s42
+    like: basic-vina-s42
+    scoring: vinardo
+  - id: basic-vinardo-s7
+    like: basic-vina-s42
+    scoring: vinardo
+    seed: 7
+
+  # ── AD4, from the precomputed maps that ship with the example ──────────────
+  - id: basic-ad4-s42
+    maps: example/basic_docking/solution/1iep_receptor
+    ligand: example/basic_docking/solution/1iep_ligand.pdbqt
+    scoring: ad4
+    seed: 42
+  - id: basic-ad4-s7
+    like: basic-ad4-s42
+    seed: 7
+
+  # ── Flexible side chains ───────────────────────────────────────────────────
+  - id: flex-vina-s42
+    receptor: example/flexible_docking/solution/1fpu_receptor_rigid.pdbqt
+    flex: example/flexible_docking/solution/1fpu_receptor_flex.pdbqt
+    ligand: example/flexible_docking/data/1iep_ligand.pdbqt
+    box: example/flexible_docking/solution/1fpu_receptor.box.txt
+    seed: 42
+  - id: flex-vina-s7
+    like: flex-vina-s42
+    seed: 7
+
+  # ── Macrocycles: the path whose radii are mis-assigned (#70) ───────────────
+  - id: macro-vina-s42
+    receptor: example/docking_with_macrocycles/solution/BACE_1_receptor.pdbqt
+    ligand: example/docking_with_macrocycles/solution/BACE_1_ligand.pdbqt
+    box: example/docking_with_macrocycles/solution/BACE_1_receptor_vina_box.txt
+    seed: 42
+  - id: macro-vinardo-s42
+    like: macro-vina-s42
+    scoring: vinardo
+  - id: macro-ad4-s42
+    maps: example/docking_with_macrocycles/solution/BACE_1_receptor
+    ligand: example/docking_with_macrocycles/solution/BACE_1_ligand.pdbqt
+    scoring: ad4
+    seed: 42
+
+  # ── Several ligands at once ────────────────────────────────────────────────
+  - id: multi-vina-s42
+    receptor: example/mulitple_ligands_docking/solution/5x72_receptor.pdbqt
+    ligands:
+      - example/mulitple_ligands_docking/solution/5x72_ligand_p59.pdbqt
+      - example/mulitple_ligands_docking/solution/5x72_ligand_p69.pdbqt
+    box: example/mulitple_ligands_docking/solution/5x72_receptor.box.txt
+    seed: 42
+
+  # One ligand at a time, into a directory. A different search from docking
+  # them together, and a different output path through the CLI.
+  - id: batch-vina-s42
+    receptor: example/mulitple_ligands_docking/solution/5x72_receptor.pdbqt
+    ligands:
+      - example/mulitple_ligands_docking/solution/5x72_ligand_p59.pdbqt
+      - example/mulitple_ligands_docking/solution/5x72_ligand_p69.pdbqt
+    box: example/mulitple_ligands_docking/solution/5x72_receptor.box.txt
+    batch: true
+    seed: 42
+
+  # ── Hydrated docking, and a zinc metalloprotein ────────────────────────────
+  - id: hydrated-ad4-s42
+    maps: example/hydrated_docking/solution/1uw6_receptor
+    ligand: example/hydrated_docking/solution/1uw6_ligand.pdbqt
+    scoring: ad4
+    seed: 42
+  - id: zinc-ad4-s42
+    maps: example/docking_with_zinc_metalloproteins/solution/protein_tz
+    ligand: example/docking_with_zinc_metalloproteins/solution/1s63_ligand.pdbqt
+    scoring: ad4
+    seed: 42
+
+  # ── Modes that bypass the search ───────────────────────────────────────────
+  #
+  # These have no Monte Carlo in them, so they isolate the scoring function
+  # from the search. A change that moves these moves the physics.
+  - id: score-only-vina
+    like: basic-vina-s42
+    mode: score_only
+  - id: score-only-vinardo
+    like: basic-vina-s42
+    scoring: vinardo
+    mode: score_only
+  - id: score-only-ad4
+    like: basic-ad4-s42
+    mode: score_only
+  - id: local-only-vina-s42
+    like: basic-vina-s42
+    mode: local_only
+  # Pins #92's fix: --randomize_only must honour --seed. Before it, this case
+  # could not have had a baseline at all.
+  - id: randomize-only-s42
+    like: basic-vina-s42
+    mode: randomize_only
+  - id: randomize-only-s7
+    like: basic-vina-s42
+    mode: randomize_only
+    seed: 7

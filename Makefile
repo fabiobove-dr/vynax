@@ -95,8 +95,8 @@ test-integration: build ## End-to-end workflow tests
 	 python3 -m pytest tests/integration -v $(PYTEST_ARGS)
 
 .PHONY: test-regression
-test-regression: ## Numerical regression against the frozen baseline
-	$(call pending,test-regression,M3 — issue #14)
+test-regression: build ## Numerical regression against the frozen baseline
+	@python3 -m pytest tests/regression -q $(PYTEST_ARGS)
 
 .PHONY: test-scientific
 test-scientific: ## Pose accuracy, validity and ranking
