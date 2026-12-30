@@ -24,6 +24,7 @@ sys.path.insert(0, str(REPO_ROOT / "benchmarks"))
 
 from datasets import registry as dataset_registry  # noqa: E402
 from datasets.fetch import fetch as fetch_dataset  # noqa: E402
+from datasets.leakage import Policy as SplitPolicy  # noqa: E402
 from engines.registry import build  # noqa: E402
 from reports import history as report_history  # noqa: E402
 from reports import html as report_html  # noqa: E402
@@ -480,6 +481,25 @@ def cmd_dataset_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_dataset_policy(args: argparse.Namespace) -> int:
+    """Print the split policy, so it can be read before a run rather than
+    after a result."""
+    policy = SplitPolicy.load(args.policy)
+    print(f"split policy v{policy.version} · regime {policy.regime}")
+    print()
+    if not policy.rules:
+        print("  no overlap is permitted between any splits")
+    for rule in policy.rules:
+        left, right = (split.value for split in rule.between)
+        print(f"  {rule.kind.value:18s} {left} ~ {right}: up to {rule.max_overlapping}")
+        if rule.reason:
+            print(f"      {rule.reason.strip()}")
+    print()
+    print("Any kind of overlap with no rule above is forbidden. Forgetting to")
+    print("write a rule must fail closed, so zero is the default.")
+    return 0
+
+
 def cmd_dataset_verify(args: argparse.Namespace) -> int:
     datasets = dataset_registry.load()
     chosen = datasets if args.all else {args.name: datasets[args.name]}
@@ -668,6 +688,14 @@ def main(argv: list[str] | None = None) -> int:
     verify.add_argument("name", nargs="?")
     verify.add_argument("--all", action="store_true")
     verify.set_defaults(func=cmd_dataset_verify)
+
+    policy_cmd = dataset_sub.add_parser("policy", help="the declared split-overlap policy")
+    policy_cmd.add_argument(
+        "--policy",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "datasets" / "split-policy.yaml",
+    )
+    policy_cmd.set_defaults(func=cmd_dataset_policy)
 
     fetch_cmd = dataset_sub.add_parser("fetch", help="download a dataset, with its checksum")
     fetch_cmd.add_argument("name")
