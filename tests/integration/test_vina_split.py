@@ -66,3 +66,6 @@ def test_split_version(vina_split):
     )
     assert result.returncode == 0
     assert result.stdout.strip()
+    # Consistent with vina's own version line (#77): one engine, one identity.
+    assert result.stdout.startswith("Vynax ")
+    assert "(AutoDock Vina 1.2.7)" in result.stdout

@@ -132,7 +132,9 @@ int main(int argc, char* argv[]) {
 	using namespace boost::program_options;
 	const bool advanced = false;
 	const std::string git_version = VERSION;
-	const std::string version_string = "AutoDock Vina PDBQT Split " + git_version;
+	// Consistent with vina's own version line; see src/main/main.cpp (#77).
+	const std::string version_string =
+	    "Vynax PDBQT Split " + git_version + " (AutoDock Vina " + UPSTREAM_VERSION + ")";
 
 	const std::string error_message = "\n\n\
 Please contact the author, Dr. Oleg Trott <ot14@columbia.edu>, so\n\

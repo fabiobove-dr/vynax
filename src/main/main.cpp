@@ -23,7 +23,9 @@
 /*
    Modified by the Vynax project, 2026.
    https://github.com/fabiobove-dr/vynax
-   Changes: the search space is validated instead of being read uninitialised (#75).
+   Changes: the search space is validated instead of being read uninitialised (#75);
+            the version string names Vynax rather than claiming to be an
+            AutoDock Vina release (#77).
 */
 
 #include <iostream>
@@ -75,7 +77,14 @@ void check_occurrence(boost::program_options::variables_map& vm, boost::program_
 int main(int argc, char* argv[]) {
 	using namespace boost::program_options;
 	const std::string git_version = VERSION;
-	const std::string version_string = "AutoDock Vina " + git_version;
+	// The binary's identity, as it appears in the header of every log and
+	// every output file it writes. It must not claim to be an AutoDock Vina
+	// release: `git_version` follows Vynax's tags, so once Vynax tags v0.1.0
+	// the old string read "AutoDock Vina v0.1.0", asserting a version upstream
+	// has never made and inverting the real relationship (#77). UPSTREAM_VERSION
+	// is the frozen baseline, a constant rather than anything derived from git.
+	const std::string version_string =
+	    "Vynax " + git_version + " (AutoDock Vina " + UPSTREAM_VERSION + ")";
 	const std::string error_message = "\n\n\
 Please report bugs through the Issue Tracker on GitHub \n\
 (https://github.com/ccsb-scripps/AutoDock-Vina/issues)., so\n\
