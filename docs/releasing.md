@@ -54,23 +54,35 @@ Then, after the build:
 | Determinism | identical output across 1, 2, 4 and 8 threads |
 | Parity | byte-identical to the upstream makefile build |
 
-## The version string problem
-
-`git describe --tags` follows **Vynax's** tags, but `src/main/main.cpp` still
-hardcodes upstream's name. Tagging `v0.1.0` therefore makes the binary announce
-itself as:
+## What the binary says it is
 
 ```
-AutoDock Vina v0.1.0
+Vynax v0.1.0-rc1 (AutoDock Vina 1.2.7)
 ```
 
-There is no AutoDock Vina 0.1.0. That string goes into the header of every log
-and every output file, which is exactly what a reader uses to attribute a
-result — so it is not cosmetic.
+Both numbers, one greppable line. Vynax's version comes from `git describe`;
+the baseline is a compile-time constant, because `git describe` follows
+**Vynax's** tags and says nothing about upstream.
 
-The preflight refuses to assemble a release whose binary reports this, which
-makes [#77](https://github.com/fabiobove-dr/vynax/issues/77) a hard blocker on
-the first release. Fixing it changes output, so it needs its own pull request.
+This was [#77](https://github.com/fabiobove-dr/vynax/issues/77), and it blocked
+the first release. The string used to be upstream's name prefixed to Vynax's
+`git describe`, so tagging `v0.1.0` made the binary announce itself as
+`AutoDock Vina v0.1.0` — a release upstream has never made — in the header of
+every log and every output file. That string is exactly what a reader uses to
+attribute a result, and it inverted the real relationship: Vynax 0.1.0 is built
+*on* AutoDock Vina 1.2.7.
+
+The preflight asserts the positive on the artifact about to be shipped: it must
+name Vynax, and it must record its baseline. The earlier check only looked for
+the exact version being tagged, so a wrong string in any other shape passed it.
+
+`vina_split` reports the same shape. One engine, one identity.
+
+**The commit SHA is deliberately not in the version line.** The benchmark
+framework keys runs by the binary's SHA-256, not its version string, because
+two builds of the same tag are not the same engine — a version string could not
+carry that distinction even if it tried, and the tag already identifies the
+source in git.
 
 ## What a release contains
 

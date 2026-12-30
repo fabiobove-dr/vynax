@@ -91,6 +91,17 @@ recorded in the divergence table in [`UPSTREAM.md`](UPSTREAM.md).
   in every CI matrix cell. 41 tests covering the Vina scoring terms,
   quaternions, triangular matrix indexing and XS atom typing, asserting exact
   values so that a change in the last bit cannot pass unnoticed (#13).
+- **Fixed:** the binary no longer claims to be an AutoDock Vina release that
+  does not exist. `git describe` follows Vynax's tags while the version string
+  was hardcoded to upstream's name, so tagging Vynax v0.1.0 would have put
+  `AutoDock Vina v0.1.0` in the header of every log and every output file — the
+  exact string a reader uses to attribute a result — and inverted the real
+  relationship, since Vynax 0.1.0 is built *on* AutoDock Vina 1.2.7. It now
+  reports `Vynax v0.1.0-rc1 (AutoDock Vina 1.2.7)`, and `vina_split` matches.
+  The baseline is a compile-time constant in both builds, not a `git describe`.
+  This changes output, in the version line only: `make check-parity` and
+  `make check-determinism` pass with identical docking results on four
+  configurations. This blocked the first release (#77).
 - Virtual screening enrichment (`benchmarks/scientific/screening.py`): EF at
   declared fractions, ROC AUC, average precision, precision/recall at a budget,
   macro-averaged per target. **Tie-aware throughout.** Docking scores are

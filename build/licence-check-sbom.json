@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:bb91495d-29e8-48b1-b736-b62a5df8214c",
+  "serialNumber": "urn:uuid:aedfb76f-8fda-47c9-bc21-993cc48d9a2d",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-30T12:45:26Z",
+    "timestamp": "2026-12-30T14:57:36Z",
     "tools": [
       {
         "vendor": "Vynax",

@@ -111,8 +111,26 @@ missing arguments. Valid input is untouched: both `make check-parity` and
 `make check-determinism` pass bit-identically, and valgrind reports no
 uninitialised read for the command line that previously produced one.
 
-Both deviations were checked against `upstream/develop` (`728bdfc`) before
-being written, and neither is fixed there.
+The third is not a deviation in what the engine computes, but in what it says
+it is. `git describe` follows Vynax's tags while the version string was
+hardcoded to upstream's name, so tagging Vynax v0.1.0 would have made the
+binary announce itself as "AutoDock Vina v0.1.0" -- a release upstream has
+never made -- in the header of every log and every output file it writes.
+That string is exactly what a reader uses to attribute a result, and it
+inverted the real relationship: Vynax 0.1.0 is built on AutoDock Vina 1.2.7,
+and the old string said the opposite. It now reads:
+
+```
+Vynax v0.1.0-rc1 (AutoDock Vina 1.2.7)
+```
+
+No legacy mode: reproducing the old string means reproducing the false claim.
+Both `make check-parity` and `make check-determinism` pass, with identical
+docking output on four configurations -- the change is confined to the line
+that names the binary.
+
+The first two deviations were checked against `upstream/develop` (`728bdfc`)
+before being written, and neither is fixed there.
 
 ### Modified upstream files
 
@@ -121,6 +139,9 @@ being written, and neither is fixed there.
 | `README.md` | Replaced with Vynax README; upstream content and citations preserved | No | #1 |
 | `src/lib/vina.cpp` | `Vina::randomize` reads `m_seed` instead of calling `generate_seed()` with its zero default | Yes, `--randomize_only` only | #92 |
 | `src/main/main.cpp` | The six search-space parameters are initialised and validated before use | Yes, invalid input only | #93 |
+| `src/main/main.cpp` | Version line names Vynax and records the upstream baseline, instead of prefixing upstream's name to Vynax's `git describe` | Yes, the version line only | #99 |
+| `src/split/split.cpp` | Same, for `vina_split` | Yes, the version line only | #99 |
+| `build/makefile_common` | Defines `UPSTREAM_VERSION`, so the upstream makefile build reports the same identity as the CMake build | Yes, the version line only | #99 |
 
 Both removed files are preserved in git history at the baseline commit, and
 either can be recovered with `git show 8eb4040:<path>` if upstream's approach

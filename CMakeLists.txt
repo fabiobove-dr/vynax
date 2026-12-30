@@ -48,8 +48,19 @@ message(STATUS "Boost ${Boost_VERSION} at ${Boost_INCLUDE_DIRS}")
 # falling back to the baseline tag outside a git checkout.
 # ------------------------------------------------------------------------------
 
+# The upstream release this engine derives from. Frozen (AGENTS.md section 7):
+# it moves only through a deliberate, benchmarked `upstream/` pull request, and
+# never as a side effect of anything. It is a constant, not a `git describe`:
+# `git describe` follows Vynax's tags and says nothing about upstream.
+set(VYNAX_UPSTREAM_VERSION "1.2.7")
+
 find_package(Git QUIET)
-set(VYNAX_VERSION_STRING "v1.2.7")
+
+# Outside a git checkout there is no provenance to report, so the build says so
+# rather than falling back to a number. The old fallback was the baseline tag,
+# which after #77 would render as "Vynax v1.2.7" -- indistinguishable from a
+# real tagged release that does not exist.
+set(VYNAX_VERSION_STRING "v0.0.0-unknown")
 
 if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
     execute_process(
@@ -64,7 +75,7 @@ if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
     endif()
 endif()
 
-message(STATUS "Version string: ${VYNAX_VERSION_STRING}")
+message(STATUS "Version string: Vynax ${VYNAX_VERSION_STRING} (AutoDock Vina ${VYNAX_UPSTREAM_VERSION})")
 
 # ------------------------------------------------------------------------------
 # Engine library
@@ -106,6 +117,7 @@ target_include_directories(vynax_core PUBLIC
 
 target_compile_definitions(vynax_core PUBLIC
     VERSION="${VYNAX_VERSION_STRING}"
+    UPSTREAM_VERSION="${VYNAX_UPSTREAM_VERSION}"
 )
 
 target_link_libraries(vynax_core PUBLIC
@@ -132,7 +144,9 @@ vynax_apply_compiler_flags(vina)
 
 add_executable(vina_split src/split/split.cpp)
 target_include_directories(vina_split PRIVATE src/lib)
-target_compile_definitions(vina_split PRIVATE VERSION="${VYNAX_VERSION_STRING}")
+target_compile_definitions(vina_split PRIVATE
+    VERSION="${VYNAX_VERSION_STRING}"
+    UPSTREAM_VERSION="${VYNAX_UPSTREAM_VERSION}")
 target_link_libraries(vina_split PRIVATE
     Boost::system
     Boost::thread

@@ -213,3 +213,34 @@ def test_help_and_version_succeed(run_vina):
         result = run_vina(flag)
         assert result.ok, f"{flag} exited {result.returncode}\n{result}"
         assert result.output.strip(), f"{flag} printed nothing"
+
+
+@pytest.mark.requires_engine
+def test_the_version_names_vynax(run_vina):
+    """The version line is the identity of the binary that produced a result.
+
+    A result whose header names the wrong engine is unattributable, so this is
+    the opposite of cosmetic (#77).
+    """
+    assert run_vina("--version").output.strip().startswith("Vynax ")
+
+
+@pytest.mark.requires_engine
+def test_the_version_does_not_claim_to_be_an_upstream_release(run_vina):
+    """`git describe` follows Vynax's tags. Before #77 the string was
+    "AutoDock Vina " + that, so tagging Vynax v0.1.0 made every log header
+    assert an upstream release that has never existed -- and inverted the real
+    relationship, since Vynax 0.1.0 is built on AutoDock Vina 1.2.7.
+
+    The upstream name may appear only inside the parenthesised baseline.
+    """
+    reported = run_vina("--version").output.strip()
+    before_baseline = reported.split("(")[0]
+    assert "AutoDock Vina" not in before_baseline, reported
+
+
+@pytest.mark.requires_engine
+def test_the_version_records_the_upstream_baseline(run_vina):
+    """Both numbers, in one greppable line: a reader has to be able to tell
+    which AutoDock Vina a Vynax version means."""
+    assert "(AutoDock Vina 1.2.7)" in run_vina("--version").output

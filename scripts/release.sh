@@ -71,16 +71,18 @@ else
 fi
 
 # ── the binary does not lie about what it is (#77) ────────────────────────────
-# git describe follows Vynax's tags, but the version string is still hardcoded
-# to upstream's name, so tagging v0.1.0 makes the binary announce itself as
+# git describe follows Vynax's tags. Before #77 the version string prefixed
+# upstream's name to it, so tagging v0.1.0 made the binary announce itself as
 # "AutoDock Vina v0.1.0" -- a release upstream has never made. That string goes
 # into the header of every log and every output file, which is exactly what a
-# reader uses to attribute a result.
+# reader uses to attribute a result, so it is checked before anything ships.
 if [ -x "build/cmake/vina" ] || [ -x "build/cmake-docker/vina" ]; then
     VINA="build/cmake/vina"; [ -x "$VINA" ] || VINA="build/cmake-docker/vina"
     REPORTED="$("$VINA" --version 2>/dev/null | head -1)"
-    if printf '%s' "$REPORTED" | grep -q "AutoDock Vina ${VERSION}"; then
-        fail "the binary reports '$REPORTED' — claims to be an upstream release that does not exist (#77)"
+    if ! printf '%s' "$REPORTED" | grep -q "^Vynax "; then
+        fail "the binary reports '$REPORTED' — it must name Vynax (#77)"
+    elif ! printf '%s' "$REPORTED" | grep -q "(AutoDock Vina "; then
+        fail "the binary reports '$REPORTED' — it must record its upstream baseline (#77)"
     else
         pass "version string: $REPORTED"
     fi
@@ -119,9 +121,12 @@ cmake -S . -B build/release -G Ninja \
 cmake --build build/release --parallel "$(nproc)" > /dev/null
 note "built vina and vina_split, static"
 
+# Asserted on the artifact that is about to be shipped, not on some other build
+# of the same commit. Positive assertions: the old check only caught the exact
+# version being tagged, so a wrong string in any other shape passed it.
 REPORTED="$(build/release/vina --version | head -1)"
-if printf '%s' "$REPORTED" | grep -q "AutoDock Vina ${VERSION}"; then
-    echo "  FAIL  the binary reports '$REPORTED' (#77)" >&2
+if ! printf '%s' "$REPORTED" | grep -q "^Vynax .*(AutoDock Vina "; then
+    echo "  FAIL  the binary reports '$REPORTED' — it must name Vynax and its upstream baseline (#77)" >&2
     exit 1
 fi
 note "version string: $REPORTED"
