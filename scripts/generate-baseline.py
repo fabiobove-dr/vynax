@@ -65,6 +65,10 @@ def provenance(vina: Path) -> dict:
         "python": platform.python_version(),
         "container_toolchain": (toolchain.read_text().strip() if toolchain.exists() else None),
         "source_commit": _command(["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"]),
+        # The binary's own `git describe` records whether IT was built from a
+        # modified tree. A clean tree now does not make a binary built from a
+        # dirty one reproducible, and the two disagreeing is exactly the case
+        # a single flag would hide.
         "source_dirty": bool(
             subprocess.run(
                 ["git", "-C", str(REPO_ROOT), "status", "--porcelain"],

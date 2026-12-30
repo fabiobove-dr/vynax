@@ -55,7 +55,7 @@ class Case:
         argv += [flag] + [str(REPO_ROOT / lig) for lig in self.ligands]
         if self.box:
             names = ("center_x", "center_y", "center_z", "size_x", "size_y", "size_z")
-            for name, value in zip(names, self.box):
+            for name, value in zip(names, self.box, strict=True):
                 argv += [f"--{name}", repr(value)]
         if self.mode:
             argv += [f"--{self.mode}"]

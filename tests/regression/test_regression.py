@@ -92,7 +92,7 @@ def test_case_matches_the_baseline(case, observed):
         f"results, which is a bigger change than any single number moving."
     )
 
-    for index, (got, want) in enumerate(zip(actual["poses"], expected["poses"]), start=1):
+    for index, (got, want) in enumerate(zip(actual["poses"], expected["poses"], strict=True), start=1):
         for field in ("affinity", "rmsd_lower", "rmsd_upper"):
             assert got[field] == want[field], (
                 f"{case.id}, pose {index}: {field} is {got[field]}, "
@@ -157,6 +157,20 @@ def test_the_baseline_was_not_recorded_from_a_dirty_tree():
     including the person who recorded them."""
     assert not BASELINE["provenance"]["source_dirty"], (
         "the baseline was recorded from a working tree with uncommitted changes"
+    )
+
+
+def test_the_baseline_was_not_recorded_from_a_modified_build():
+    """The tree being clean when the baseline was written is not enough.
+
+    The binary itself may have been compiled earlier, from modified sources,
+    and its `git describe` says so with a `-mod` suffix. Those two facts can
+    disagree, and when they do the numbers came from a build nobody else can
+    make.
+    """
+    assert "-mod" not in BASELINE["provenance"]["engine_version"], (
+        "the baseline was recorded from a binary built from a modified tree: "
+        f"{BASELINE['provenance']['engine_version']}"
     )
 
 
